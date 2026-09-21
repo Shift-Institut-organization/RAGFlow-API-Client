@@ -1,0 +1,7 @@
+# Files that are tracked by Git as templates but dynamically modified at runtime.
+# Apply:
+#   Get-Content .skip-worktree | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { git ls-files $_ } | ForEach-Object { git update-index --skip-worktree "$_" }
+# Undo:
+#   Get-Content .skip-worktree | Where-Object { $_ -and -not $_.StartsWith('#') } | ForEach-Object { git ls-files $_ } | ForEach-Object { git update-index --no-skip-worktree "$_" }
+
+bruno/RAGFlowApiClient/collections/**/*.yml
