@@ -18,6 +18,9 @@ logger = get_logger("bruno_populator.steps.create_dataset")
 STEP_DIR = Path(__file__).resolve().parent
 TERMINAL_STATUSES = {"DONE", "FAIL", "CANCEL"}
 NON_TERMINAL_STATUSES = {"UNSTART", "RUNNING"}
+KNOWN_TO_PARSE_STATUSES = {"UNSTART", "RUNNING", "CANCEL", "FAIL"}
+KNOWN_DONE_STATUSES = {"DONE"}
+EXPECTED_STATUSES = KNOWN_DONE_STATUSES | KNOWN_TO_PARSE_STATUSES
 
 
 def sort_documents_by_length(
@@ -58,17 +61,31 @@ def fetch_documents_status(
     context: PipelineContext,
     dataset_id: str,
     single_calls_dir: Path | None = None,
+    page_size: int = 500,
+    page: int = 1,
+    doc_id: str | None = None,
+    run_statuses: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Fetch document parsing status list for dataset_id using Bruno CLI single request."""
     target_dir = (single_calls_dir or DEFAULT_SINGLE_CALLS_DIR).resolve()
     target_dir.mkdir(parents=True, exist_ok=True)
 
+    params: list[str] = [f"page_size={page_size}"]
+    if page > 1:
+        params.append(f"page={page}")
+    if doc_id:
+        params.append(f"id={doc_id}")
+    if run_statuses:
+        for status in run_statuses:
+            params.append(f"run={status}")
+
+    query_str = f"?{'&'.join(params)}"
     request_file = target_dir / "Get Documents.yml"
     builder = BrunoRequestBuilder(
         name="Get Documents",
         seq=1,
         method="GET",
-        url=f"/api/v1/datasets/{dataset_id}/documents",
+        url=f"/api/v1/datasets/{dataset_id}/documents{query_str}",
         base_url=context.base_url,
     )
     builder.save(request_file)
@@ -90,6 +107,34 @@ def fetch_documents_status(
         )
 
     return docs
+
+
+def fetch_all_dataset_documents(
+    context: PipelineContext,
+    dataset_id: str,
+    page_size: int = 500,
+    run_statuses: list[str] | None = None,
+    single_calls_dir: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Fetch all documents across pages for dataset_id using Bruno CLI single request."""
+    all_docs: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        docs = fetch_documents_status(
+            context,
+            dataset_id,
+            single_calls_dir=single_calls_dir,
+            page_size=page_size,
+            page=page,
+            run_statuses=run_statuses,
+        )
+        if not docs:
+            break
+        all_docs.extend(docs)
+        if len(docs) < page_size:
+            break
+        page += 1
+    return all_docs
 
 
 def trigger_document_parse(
@@ -235,7 +280,10 @@ def poll_single_document_status(
     latest_doc = last_doc_state
 
     while True:
-        docs = fetch_documents_status(context, dataset_id)
+        try:
+            docs = fetch_documents_status(context, dataset_id, doc_id=doc_id)
+        except TypeError:
+            docs = fetch_documents_status(context, dataset_id)
         matching = [d for d in docs if str(d.get("id")) == str(doc_id)]
         if not matching:
             logger.debug(f"Document '{doc_name}' ({doc_id}) not found in dataset document list yet.")
@@ -280,7 +328,10 @@ def poll_single_document_status(
             for _ in range(3):
                 time.sleep(min(1.0, poll_interval))
                 try:
-                    docs = fetch_documents_status(context, dataset_id)
+                    try:
+                        docs = fetch_documents_status(context, dataset_id, doc_id=doc_id)
+                    except TypeError:
+                        docs = fetch_documents_status(context, dataset_id)
                     matching = [d for d in docs if str(d.get("id")) == str(doc_id)]
                     if matching:
                         latest_doc = matching[0]
@@ -365,7 +416,10 @@ def handle_doc_second_attempt(
     doc_name = str(doc_state.get("name", doc_id))
 
     # Pre-check status from server before issuing any new parsing request
-    docs = fetch_documents_status(context, dataset_id)
+    try:
+        docs = fetch_documents_status(context, dataset_id, doc_id=doc_id)
+    except TypeError:
+        docs = fetch_documents_status(context, dataset_id)
     matching = [d for d in docs if str(d.get("id")) == doc_id]
     curr_doc = matching[0] if matching else doc_state
     curr_status = str(curr_doc.get("run", "")).upper()
@@ -423,6 +477,54 @@ def handle_doc_second_attempt(
     )
 
 
+def verify_and_report_document_statuses(
+    all_docs: list[dict[str, Any]],
+    dataset_id: str,
+) -> list[dict[str, Any]]:
+    """
+    Verify document statuses in dataset, check that DONE and to-parse documents
+    sum to the total document count, report any unexpected statuses, and return
+    documents requiring parsing.
+    """
+    status_counts: dict[str, int] = {}
+    for doc in all_docs:
+        status = str(doc.get("run", "UNKNOWN")).upper()
+        status_counts[status] = status_counts.get(status, 0) + 1
+
+    total_count = len(all_docs)
+    done_count = status_counts.get("DONE", 0)
+    to_parse_count = sum(status_counts.get(s, 0) for s in KNOWN_TO_PARSE_STATUSES)
+    unexpected_docs = [d for d in all_docs if str(d.get("run", "UNKNOWN")).upper() not in EXPECTED_STATUSES]
+
+    if unexpected_docs:
+        unexpected_summary = ", ".join(
+            f"'{d.get('name', d.get('id', 'unknown'))}' ({d.get('run')})" for d in unexpected_docs[:10]
+        )
+        if len(unexpected_docs) > 10:
+            unexpected_summary += f", ... (+{len(unexpected_docs) - 10} more)"
+        logger.warning(
+            f"Found {len(unexpected_docs)} document(s) with unexpected/unrecognized status in dataset '{dataset_id}': "
+            f"{unexpected_summary}. Expected statuses: {sorted(EXPECTED_STATUSES)}."
+        )
+
+    if done_count + to_parse_count != total_count:
+        logger.warning(
+            f"Document status count mismatch in dataset '{dataset_id}': Total={total_count}, "
+            f"DONE={done_count}, To Parse={to_parse_count}, Other={len(unexpected_docs)}. "
+            f"Status breakdown: {status_counts}."
+        )
+    else:
+        logger.info(
+            f"Dataset document status breakdown: Total={total_count} | DONE={done_count} | "
+            f"To Parse={to_parse_count} (UNSTART={status_counts.get('UNSTART', 0)}, "
+            f"RUNNING={status_counts.get('RUNNING', 0)}, CANCEL={status_counts.get('CANCEL', 0)}, "
+            f"FAIL={status_counts.get('FAIL', 0)})."
+        )
+
+    # Return all documents that are not yet DONE (including any unexpected statuses so they are not stranded)
+    return [d for d in all_docs if str(d.get("run", "")).upper() != "DONE"]
+
+
 def parse_documents_sequentially(
     context: PipelineContext,
     dataset_id: str,
@@ -451,13 +553,17 @@ def parse_documents_sequentially(
             sources_dir = None
 
     logger.info(f"Initiating sequential document parsing for dataset '{dataset_id}'...")
-    all_docs = fetch_documents_status(context, dataset_id)
+    try:
+        all_docs = fetch_all_dataset_documents(context, dataset_id)
+    except TypeError:
+        all_docs = fetch_documents_status(context, dataset_id)
+
     if not all_docs:
         logger.info(f"No documents found for dataset '{dataset_id}'. Parsing complete.")
         return
 
-    # Filter documents that need parsing (not yet DONE)
-    docs_to_parse = [d for d in all_docs if str(d.get("run", "")).upper() != "DONE"]
+    # Filter documents that need parsing (not yet DONE), checking status integrity
+    docs_to_parse = verify_and_report_document_statuses(all_docs, dataset_id)
     total = len(docs_to_parse)
 
     if total == 0:

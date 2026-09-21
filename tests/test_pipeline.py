@@ -1671,3 +1671,105 @@ def test_single_call_output_path_routing(tmp_path: Path, monkeypatch):
         captured_calls[2]["output_json_path"] == data_dir / "steps" / "RAGFlow single calls_Cancel_Document_Parse.json"
     )
     assert captured_calls[2]["token"] == context.api_key
+
+
+def test_fetch_documents_status_query_params(tmp_path: Path, monkeypatch):
+    import yaml
+
+    from bruno_populator.pipeline.context import PipelineContext
+    from bruno_populator.steps.step_2_create_dataset import fetch_documents_status
+
+    context = PipelineContext(base_url="http://localhost:9222")
+    single_calls_dir = tmp_path / "single_calls"
+
+    def mock_run(request_file_path, env=None, output_json_path=None, token=None):
+        return [{"results": [{"response": {"data": {"code": 0, "data": {"docs": []}}}}]}]
+
+    monkeypatch.setattr("bruno_populator.steps.step_2_create_dataset.run_bruno_request", mock_run)
+
+    # Test with custom page, page_size, doc_id, and multiple run statuses
+    fetch_documents_status(
+        context,
+        "dataset-abc",
+        single_calls_dir=single_calls_dir,
+        page_size=100,
+        page=2,
+        doc_id="doc-xyz",
+        run_statuses=["UNSTART", "RUNNING"],
+    )
+
+    req_file = single_calls_dir / "Get Documents.yml"
+    assert req_file.exists()
+    content = yaml.safe_load(req_file.read_text(encoding="utf-8"))
+    url = content["http"]["url"]
+
+    assert "page_size=100" in url
+    assert "page=2" in url
+    assert "id=doc-xyz" in url
+    assert "run=UNSTART" in url
+    assert "run=RUNNING" in url
+
+
+def test_fetch_all_dataset_documents_pagination(tmp_path: Path, monkeypatch):
+    from bruno_populator.pipeline.context import PipelineContext
+    from bruno_populator.steps.step_2_create_dataset import fetch_all_dataset_documents
+
+    context = PipelineContext()
+    single_calls_dir = tmp_path / "single_calls"
+
+    # Simulate 3 pages: 2 full pages of 2 items, 1 partial page of 1 item = 5 items total
+    pages_data = {
+        1: [{"id": "d1", "name": "d1.pdf"}, {"id": "d2", "name": "d2.pdf"}],
+        2: [{"id": "d3", "name": "d3.pdf"}, {"id": "d4", "name": "d4.pdf"}],
+        3: [{"id": "d5", "name": "d5.pdf"}],
+    }
+
+    def mock_fetch(ctx, ds_id, single_calls_dir=None, page_size=2, page=1, **kwargs):
+        return pages_data.get(page, [])
+
+    monkeypatch.setattr("bruno_populator.steps.step_2_create_dataset.fetch_documents_status", mock_fetch)
+
+    all_docs = fetch_all_dataset_documents(context, "dataset-test", page_size=2, single_calls_dir=single_calls_dir)
+    assert len(all_docs) == 5
+    assert [d["id"] for d in all_docs] == ["d1", "d2", "d3", "d4", "d5"]
+
+
+def test_verify_and_report_document_statuses_valid(caplog):
+    import logging
+
+    from bruno_populator.steps.step_2_create_dataset import verify_and_report_document_statuses
+
+    docs = [
+        {"id": "d1", "name": "d1.pdf", "run": "DONE"},
+        {"id": "d2", "name": "d2.pdf", "run": "UNSTART"},
+        {"id": "d3", "name": "d3.pdf", "run": "RUNNING"},
+        {"id": "d4", "name": "d4.pdf", "run": "FAIL"},
+    ]
+
+    with caplog.at_level(logging.INFO):
+        to_parse = verify_and_report_document_statuses(docs, "dataset-1")
+
+    assert len(to_parse) == 3
+    assert [d["id"] for d in to_parse] == ["d2", "d3", "d4"]
+    assert "Total=4 | DONE=1 | To Parse=3" in caplog.text
+
+
+def test_verify_and_report_document_statuses_unexpected_warning(caplog):
+    import logging
+
+    from bruno_populator.steps.step_2_create_dataset import verify_and_report_document_statuses
+
+    docs = [
+        {"id": "d1", "name": "d1.pdf", "run": "DONE"},
+        {"id": "d2", "name": "d2.pdf", "run": "UNSTART"},
+        {"id": "d3", "name": "d3.pdf", "run": "SCHEDULE"},  # Unexpected / non-standard status
+    ]
+
+    with caplog.at_level(logging.WARNING):
+        to_parse = verify_and_report_document_statuses(docs, "dataset-2")
+
+    # Document with unexpected status is still preserved in to_parse queue so it is not lost
+    assert len(to_parse) == 2
+    assert [d["id"] for d in to_parse] == ["d2", "d3"]
+    assert "Found 1 document(s) with unexpected/unrecognized status in dataset 'dataset-2'" in caplog.text
+    assert "Document status count mismatch in dataset 'dataset-2'" in caplog.text
