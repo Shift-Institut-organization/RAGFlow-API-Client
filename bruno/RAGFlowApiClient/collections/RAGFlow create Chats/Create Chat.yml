@@ -2,6 +2,7 @@ info:
   name: Create Chat
   type: http
   seq: 1
+
 http:
   method: POST
   url: http://localhost:9222/api/v1/chats
@@ -42,15 +43,19 @@ http:
         "vector_similarity_weight": 0.3,
         "top_n": 8,
         "top_k": 1024,
-        "tenant_llm_id": 20
+        "tenant_llm_id": 20,
+        "rerank_id" : "qwen3-reranker-8b___OpenAI-API@OpenAI-API-Compatible"
       }
   auth: inherit
+
 runtime:
   scripts:
     - type: after-response
       code: bru.setVar("name1", res.body.data.id)
+
 settings:
   encodeUrl: true
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
