@@ -117,18 +117,18 @@ def test_pipeline_context_save_and_load_existing_state(tmp_path: Path):
 
 
 def test_parse_persona_prompts_unfenced_and_fenced():
-    sample_text = """Hier sind die maßgeschneiderten System-Prompts:
+    sample_text = """Hier sind die maÃŸgeschneiderten System-Prompts:
 
 ---
 
-# System-Prompt für Persona: Hannelore (Boomer-Generation)
+# System-Prompt fÃ¼r Persona: Hannelore (Boomer-Generation)
 
 Du bist ein KI-Simulator.
 der context: {knowledge}
 
 ---
 
-# System-Prompt für Persona: Marc (Entscheidungsträger)
+# System-Prompt fÃ¼r Persona: Marc (EntscheidungstrÃ¤ger)
 
 Du bist ein KI-Simulator.
 der context: {knowledge}
@@ -151,7 +151,7 @@ der context: {knowledge}
     assert sanitize_persona_filename(name1) == "persona_hannelore_boomer-generation.md"
 
     name2, prompt2 = parsed[1]
-    assert name2 == "Marc (Entscheidungsträger)"
+    assert name2 == "Marc (EntscheidungstrÃ¤ger)"
     assert "{knowledge}" in prompt2
 
     name3, prompt3 = parsed[2]
@@ -160,7 +160,7 @@ der context: {knowledge}
 
 
 def test_parse_persona_prompts_missing_knowledge_hard_fails():
-    sample_text = """# System-Prompt für Persona: Hannelore
+    sample_text = """# System-Prompt fÃ¼r Persona: Hannelore
 Du bist ein KI-Simulator ohne knowledge.
 """
     with pytest.raises(BrunoPopulatorError, match="No '{knowledge}' placeholder found in LLM output text"):
@@ -168,11 +168,11 @@ Du bist ein KI-Simulator ohne knowledge.
 
 
 def test_parse_persona_prompts_duplicate_names_increment():
-    sample_text = """# System-Prompt für Persona: Hannelore
+    sample_text = """# System-Prompt fÃ¼r Persona: Hannelore
 Du bist Hannelore 1.
 der context: {knowledge}
 
-# System-Prompt für Persona: Hannelore
+# System-Prompt fÃ¼r Persona: Hannelore
 Du bist Hannelore 2.
 der context: {knowledge}
 """
@@ -342,34 +342,34 @@ def test_create_system_prompts_postprocess(tmp_path: Path, monkeypatch):
 
     sample_answer = (
         "Hier sind die System-Prompts:\n\n"
-        "# System-Prompt für Persona: Günther\n"
+        "# System-Prompt fÃ¼r Persona: GÃ¼nther\n"
         "```text\n"
-        "Du bist Günther.\n"
-        "DEINE IDENTITÄT:\n"
-        "- NAME: Günther\n"
+        "Du bist GÃ¼nther.\n"
+        "DEINE IDENTITÃ„T:\n"
+        "- NAME: GÃ¼nther\n"
         "- ALTER: 60\n"
         "- CHARAKTER & SPRACHSTIL: Ruhig\n"
-        "- PROJEKT-ROLLE: Bürger\n"
-        "- HAUPTBEDÜRFNIS: Sicherheit\n"
+        "- PROJEKT-ROLLE: BÃ¼rger\n"
+        "- HAUPTBEDÃœRFNIS: Sicherheit\n"
         "der context: {knowledge}\n"
         "```\n\n"
-        "# System-Prompt für Persona: Sabine\n"
+        "# System-Prompt fÃ¼r Persona: Sabine\n"
         "```text\n"
         "Du bist Sabine.\n"
-        "DEINE IDENTITÄT:\n"
+        "DEINE IDENTITÃ„T:\n"
         "- NAME: Sabine\n"
         "- ALTER: 45\n"
         "- CHARAKTER & SPRACHSTIL: Analytisch\n"
         "- PROJEKT-ROLLE: Leitung\n"
-        "- HAUPTBEDÜRFNIS: Planung\n"
+        "- HAUPTBEDÃœRFNIS: Planung\n"
         "der context: {knowledge}\n"
         "```\n"
     )
 
     parsed = parse_persona_prompts(sample_answer)
     assert len(parsed) == 2
-    assert parsed[0][0] == "Günther"
-    assert "Du bist Günther." in parsed[0][1]
+    assert parsed[0][0] == "GÃ¼nther"
+    assert "Du bist GÃ¼nther." in parsed[0][1]
     assert parsed[1][0] == "Sabine"
 
     # Test step postprocess execution
@@ -402,10 +402,10 @@ def test_create_system_prompts_postprocess(tmp_path: Path, monkeypatch):
     assert len(persona_prompts) == 2
     assert "persona_guenther" in persona_prompts
     assert "persona_sabine" in persona_prompts
-    assert "Du bist Günther." in persona_prompts["persona_guenther"]
+    assert "Du bist GÃ¼nther." in persona_prompts["persona_guenther"]
     assert (gen_dir / "persona_guenther.md").exists()
     assert (gen_dir / "persona_sabine.md").exists()
-    assert "Du bist Günther." in (gen_dir / "persona_guenther.md").read_text(encoding="utf-8")
+    assert "Du bist GÃ¼nther." in (gen_dir / "persona_guenther.md").read_text(encoding="utf-8")
 
     # Verify hard failure when answer is missing
     bad_result = [
@@ -1314,6 +1314,40 @@ def test_prepare_staged_documents_skips_when_up_to_date(tmp_path: Path, monkeypa
     assert len(staged_4) == 4
     assert len(split_calls) == 1
     assert split_calls[0][0] == new_doc  # Only new_doc was processed
+
+
+def test_unreadable_pdf_logs_error(tmp_path: Path, caplog: pytest.LogCaptureFixture):
+    import logging
+
+    from bruno_populator.pdf_splitter import (
+        get_pdf_page_count,
+        prepare_staged_documents,
+        read_pdf,
+    )
+
+    # 1. HTML file disguised as .pdf - read_pdf should return None
+    html_pdf = tmp_path / "fake_paper.pdf"
+    html_pdf.write_text("<!DOCTYPE html><html><body>Error 404</body></html>", encoding="utf-8")
+
+    reader = read_pdf(html_pdf)
+    assert reader is None
+
+    # 2. get_pdf_page_count should log an error
+    caplog.clear()
+    with caplog.at_level(logging.ERROR):
+        pages = get_pdf_page_count(html_pdf)
+    assert pages == 0
+    assert "has a .pdf extension but is not a readable PDF" in caplog.text
+    assert "Something went wrong while gathering this file" in caplog.text
+
+    # 3. prepare_staged_documents should also log an error for the unreadable PDF
+    caplog.clear()
+    staged_dir = tmp_path / "staged"
+    with caplog.at_level(logging.ERROR):
+        prepare_staged_documents([html_pdf], staged_dir)
+    assert "fake_paper.pdf" in caplog.text
+    assert "has a .pdf extension but is not a readable PDF" in caplog.text
+    assert "has a .pdf extension but is not a readable PDF" in caplog.text
 
 
 def test_cancel_document_parse(tmp_path: Path, monkeypatch):

@@ -26,7 +26,7 @@ def main() -> None:
     set_log_level_mode(LogLevelMode.POPULATOR)
     level_name = logging.getLevelName(logger.getEffectiveLevel())
     logger.info("Initializing Master Bruno API Population Pipeline")
-    logger.info(f"LOG_LEVEL: {level_name}")
+    logger.debug(f"LOG_LEVEL: {level_name}")
 
     runner = PipelineRunner(context=context)
     runner.add_step(CreateSystemPromptsStep(skip_run=True))
@@ -35,7 +35,7 @@ def main() -> None:
 
     final_context = runner.run()
     logger.info("Master Pipeline Execution finished successfully!")
-    logger.info(f"Final Context: {final_context}")
+    logger.debug(f"Final Context: {final_context}")
 
 
 if __name__ == "__main__":

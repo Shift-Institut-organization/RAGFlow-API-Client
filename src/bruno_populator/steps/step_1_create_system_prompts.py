@@ -128,7 +128,7 @@ class CreateSystemPromptsStep(BaseCollectionStep):
 
     def preprocess(self, context: PipelineContext, item: Any | None = None) -> None:
         """Inject Markdown prompt and file attachment into Bruno YML files before execution."""
-        logger.info(f"Preprocessing Bruno request files for '{self.name}'...")
+        logger.debug(f"Preprocessing Bruno request files for '{self.name}'...")
 
         # 1. Inject prompt and project chat name into Create Chat System Prompt.yml
         create_prompt_yml = self.collection_dir / "Create Chat System Prompt.yml"
@@ -143,7 +143,7 @@ class CreateSystemPromptsStep(BaseCollectionStep):
 
         chat_name = f"Create System Prompt Chats Auto - {context.project_name}"
         update_yml_payload_key(create_prompt_yml, "name", chat_name)
-        logger.info(f"Configured System Prompt chat name to '{chat_name}'.")
+        logger.debug(f"Configured System Prompt chat name to '{chat_name}'.")
 
         # 2. Attach requirements.md file to Upload Document.yml
         upload_doc_yml = self.collection_dir / "Upload Document.yml"
@@ -223,7 +223,7 @@ class CreateSystemPromptsStep(BaseCollectionStep):
         item: Any | None = None,
     ) -> None:
         """Extract generated persona prompts from Bruno JSON output report and save to src/prompts/generated."""
-        logger.info(f"Setting context and saving generated files for '{self.name}'...")
+        logger.debug(f"Setting context and saving generated files for '{self.name}'...")
         answer_text = self.extract_value_by_key_path(result_data, ANSWER_KEY_PATH)
         parsed_prompts = parse_persona_prompts(str(answer_text))
 
@@ -239,7 +239,7 @@ class CreateSystemPromptsStep(BaseCollectionStep):
             file_path = GENERATED_PROMPTS_DIR / filename
             file_path.write_text(prompt_text, encoding="utf-8")
             saved_files.append(str(file_path))
-            logger.info(f"Saved generated prompt for persona '{persona_name}' to {file_path}")
+            logger.debug(f"Saved generated prompt for persona '{persona_name}' to {file_path}")
 
         context.set_data("generated_persona_prompts", prompt_map)
         context.set_data("generated_prompt_files", saved_files)

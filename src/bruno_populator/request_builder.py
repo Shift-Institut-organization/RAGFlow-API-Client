@@ -162,5 +162,5 @@ class BrunoRequestBuilder:
             logger.error(f"Failed writing Bruno YAML request file {out_file}: {exc}")
             raise YamlGenerationError(f"Failed writing Bruno request file {out_file}: {exc}") from exc
 
-        logger.info(f"Saved Bruno request '{self.name}' at {out_file}")
+        logger.debug(f"Saved Bruno request '{self.name}' at {out_file}")
         return out_file

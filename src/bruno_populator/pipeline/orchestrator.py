@@ -85,7 +85,7 @@ class PipelineRunner:
             try:
                 with open(output_json_path, encoding="utf-8") as f:
                     result_data = json.load(f)
-                logger.info(f"Loaded existing output JSON report from '{output_json_path}'.")
+                logger.debug(f"Loaded existing output JSON report from '{output_json_path}'.")
             except Exception as exc:
                 logger.error(
                     f"Failed to parse existing output JSON report at '{output_json_path}': {exc}",

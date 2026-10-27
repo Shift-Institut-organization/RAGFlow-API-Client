@@ -119,7 +119,7 @@ def inject_prompt_into_bruno_yml(
 
     set_nested_value(payload, key_path, prompt_text)
     _dump_and_save_bruno_yml(resolved_yml, yml_dict, payload)
-    logger.info(f"Successfully injected system prompt into '{resolved_yml}' at key path '{key_path}'.")
+    logger.debug(f"Successfully injected system prompt into '{resolved_yml}' at key path '{key_path}'.")
 
 
 def update_chat_yml_request(
@@ -147,7 +147,7 @@ def update_chat_yml_request(
         set_nested_value(payload, DEFAULT_CHAT_NAME_KEY_PATH, chat_name)
 
     _dump_and_save_bruno_yml(resolved_yml, yml_dict, payload)
-    logger.info(f"Successfully updated chat YAML request file at '{resolved_yml}'.")
+    logger.debug(f"Successfully updated chat YAML request file at '{resolved_yml}'.")
 
 
 def update_yml_payload_key(
@@ -161,7 +161,7 @@ def update_yml_payload_key(
 
     set_nested_value(payload, key_path, value)
     _dump_and_save_bruno_yml(resolved_yml, yml_dict, payload)
-    logger.info(f"Successfully updated YAML request file at '{resolved_yml}' at key path '{key_path}'.")
+    logger.debug(f"Successfully updated YAML request file at '{resolved_yml}' at key path '{key_path}'.")
 
 
 def update_multipart_files_in_yml(
@@ -206,7 +206,7 @@ def update_multipart_files_in_yml(
     except Exception as exc:
         raise YamlGenerationError(f"Failed to dump modified multipart YAML to '{resolved_yml}': {exc}") from exc
 
-    logger.info(f"Successfully updated multipart files in '{resolved_yml}' to {resolved_files}.")
+    logger.debug(f"Successfully updated multipart files in '{resolved_yml}' with {len(resolved_files)} file(s).")
 
 
 def extract_prompt_from_bruno_yml(
@@ -311,7 +311,7 @@ def sync_all_collection_tokens(token: str | None = None, bruno_dir: Path | None 
         inject_collection_token(opencol_path, effective_token)
         updated_files.append(opencol_path)
 
-    logger.info(f"Synced API token across {len(updated_files)} opencollection.yml files.")
+    logger.debug(f"Synced API token across {len(updated_files)} opencollection.yml files.")
     return updated_files
 
 
@@ -323,5 +323,5 @@ def clear_all_collection_tokens(bruno_dir: Path | None = None) -> list[Path]:
         clear_collection_token(opencol_path)
         cleared_files.append(opencol_path)
 
-    logger.info(f"Cleared API token in {len(cleared_files)} opencollection.yml files.")
+    logger.debug(f"Cleared API token in {len(cleared_files)} opencollection.yml files.")
     return cleared_files

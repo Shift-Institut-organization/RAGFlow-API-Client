@@ -1,5 +1,6 @@
 """Utilities for inspecting PDF page counts and splitting large PDF files into bounded parts."""
 
+import logging
 import math
 import re
 import shutil
@@ -9,37 +10,51 @@ import pypdf
 
 from bruno_populator.logger import get_logger
 
+# Silence internal parser warnings so errors are cleanly handled by our own logger
+logging.getLogger("pypdf").setLevel(logging.ERROR)
+
 logger = get_logger("bruno_populator.pdf_splitter")
 DEFAULT_MAX_PAGES = 20
 
 
+def read_pdf(file_path: Path) -> pypdf.PdfReader | None:
+    """Read and validate a PDF file. Returns PdfReader if readable, or logs an error and returns None."""
+    try:
+        reader = pypdf.PdfReader(str(file_path))
+        # Accessing metadata/pages verifies that the file is a readable PDF
+        _ = reader.metadata
+        _ = len(reader.pages)
+        return reader
+    except Exception as exc:
+        logger.error(
+            f"File '{file_path.name}' has a .pdf extension but is not a readable PDF: {exc}. "
+            "Something went wrong while gathering this file."
+        )
+        return None
+
+
 def get_pdf_page_count(file_path: Path) -> int:
-    """
-    Extract page count from a local PDF file.
-    Attempts pypdf extraction first, falling back to regex extraction if pypdf encounters an error.
-    Returns 0 if count cannot be determined.
-    """
+    """Extract page count from a local PDF file. Returns 0 if unreadable or not a PDF."""
     if not file_path.is_file():
         return 0
 
-    # 1. Try pypdf
-    try:
-        reader = pypdf.PdfReader(str(file_path))
-        return len(reader.pages)
-    except Exception as exc:
-        logger.debug(f"pypdf could not extract page count for '{file_path.name}': {exc}")
+    if file_path.suffix.lower() == ".pdf":
+        reader = read_pdf(file_path)
+        if reader is not None:
+            return len(reader.pages)
 
-    # 2. Fallback to standard library regex
-    try:
-        content = file_path.read_bytes()
-        counts = [int(m) for m in re.findall(rb"/Count\s+(\d+)", content)]
-        if counts:
-            return max(counts)
-        pages = re.findall(rb"/Type\s*/Page\b", content)
-        if pages:
-            return len(pages)
-    except Exception as exc:
-        logger.debug(f"Regex page count fallback failed for '{file_path.name}': {exc}")
+        # Fallback to regex in case pypdf failed on a weirdly formatted file
+        try:
+            content = file_path.read_bytes()
+            counts = [int(m) for m in re.findall(rb"/Count\s+(\d+)", content)]
+            if counts:
+                return max(counts)
+            pages = re.findall(rb"/Type\s*/Page\b", content)
+            if pages:
+                return len(pages)
+        except Exception:
+            pass
+        return 0
 
     return 0
 
@@ -51,32 +66,24 @@ def split_pdf_file(
 ) -> list[Path]:
     """
     Split a PDF file into parts of at most `max_pages` pages if it exceeds the limit.
-    If the file has <= max_pages or is not a PDF, copies it directly to output_dir.
-
-    Part naming convention:
-        <stem>_p<start:03d>-<end:03d>.pdf
-        e.g., sample_p001-040.pdf, sample_p041-080.pdf, sample_p081-116.pdf
+    If the file has <= max_pages, is not a PDF, or is corrupt, copies it directly to output_dir.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
+    dest = output_dir / file_path.name
 
     if file_path.suffix.lower() != ".pdf":
-        dest = output_dir / file_path.name
         if dest.resolve() != file_path.resolve():
             shutil.copy2(file_path, dest)
         return [dest]
 
-    try:
-        reader = pypdf.PdfReader(str(file_path))
-        total_pages = len(reader.pages)
-    except Exception as exc:
-        logger.warning(f"Failed to read PDF '{file_path.name}' via pypdf ({exc}). Copying original without splitting.")
-        dest = output_dir / file_path.name
+    reader = read_pdf(file_path)
+    if reader is None:
         if dest.resolve() != file_path.resolve():
             shutil.copy2(file_path, dest)
         return [dest]
 
+    total_pages = len(reader.pages)
     if total_pages <= max_pages:
-        dest = output_dir / file_path.name
         if dest.resolve() != file_path.resolve():
             shutil.copy2(file_path, dest)
         return [dest]
@@ -102,7 +109,7 @@ def split_pdf_file(
         with open(part_path, "wb") as f_out:
             writer.write(f_out)
 
-        logger.info(f"  Created part: '{part_path.name}' (pages {pstart}-{pend}, count: {pend - pstart + 1}).")
+        logger.debug(f"  Created part: '{part_path.name}' (pages {pstart}-{pend}, count: {pend - pstart + 1}).")
         generated_parts.append(part_path)
 
     return generated_parts

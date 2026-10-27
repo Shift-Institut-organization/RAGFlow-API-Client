@@ -42,7 +42,7 @@ class CreateChatsStep(BaseCollectionStep):
             )
 
         items = [(key, str(prompt_text)) for key, prompt_text in prompts_dict.items()]
-        logger.info(f"Loaded {len(items)} persona prompts for chat creation in step '{self.name}'.")
+        logger.debug(f"Loaded {len(items)} persona prompts for chat creation in step '{self.name}'.")
         return items
 
     def preprocess(self, context: PipelineContext, item: Any | None = None) -> None:
@@ -66,7 +66,7 @@ class CreateChatsStep(BaseCollectionStep):
             dataset_id=dataset_id,
             system_prompt=str(prompt_text),
         )
-        logger.info(f"Preprocessed Create Chat.yml for persona '{persona_key}' with dataset_id '{dataset_id}'.")
+        logger.debug(f"Preprocessed Create Chat.yml for persona '{persona_key}' with dataset_id '{dataset_id}'.")
 
     def _extract_results_list(self, result_data: dict[str, Any] | list[Any] | None) -> list[dict[str, Any]]:
         """Helper to collect all request result dicts across list/dict report structures."""

@@ -81,7 +81,7 @@ def run_bruno_collection(config: BrunoRunConfig) -> dict[str, Any] | None:
             stderr=result.stderr,
         )
 
-    logger.info("Bruno CLI collection executed successfully (exit code 0)")
+    logger.debug("Bruno CLI collection executed successfully (exit code 0)")
 
     if not config.output_json_path:
         return None
@@ -133,7 +133,7 @@ def run_bruno_request(
     if output_path:
         cmd.extend(["--output", str(output_path)])
 
-    logger.info(f"Executing single Bruno request '{resolved_file.name}' in {col_dir}")
+    logger.debug(f"Executing single Bruno request '{resolved_file.name}' in {col_dir}")
     logger.debug(f"Exact bru command: {' '.join(cmd)}")
 
     try:
@@ -165,7 +165,7 @@ def run_bruno_request(
             stderr=result.stderr,
         )
 
-    logger.info(f"Bruno request '{resolved_file.name}' executed successfully (exit code 0)")
+    logger.debug(f"Bruno request '{resolved_file.name}' executed successfully (exit code 0)")
 
     if not output_path.exists():
         logger.warning(f"Output JSON file requested but not found at {output_path}")

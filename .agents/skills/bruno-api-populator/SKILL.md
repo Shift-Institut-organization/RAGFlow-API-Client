@@ -56,10 +56,25 @@ RAGFlowAPIClient/
 2. **Dependency Minimization Rule**:
    - Use external libraries ONLY when they are common, well-established libraries (`pydantic`, `pyyaml`, `pytest`, `ruff`). Prefer standard library (`pathlib`, `subprocess`, `json`, `logging`, `abc`).
 
-3. **Structured Logging (INFO & DEBUG with F-Strings)**:
+3. **Structured Logging & Terminal Hygiene (Strict INFO vs. DEBUG)**:
    - Do NOT use bare `print()` statements in module code or scripts.
    - Always instantiate and use the project logger via `bruno_populator.logger.get_logger("module_name")`.
-   - **Always use Python f-strings** when parameters are included in logger calls (e.g. `logger.info(f"Generated request at: {yaml_path}")`).
+   - **Always use Python f-strings** when parameters are included in logger calls (e.g. `logger.info(f"Extracted Dataset ID: '{dataset_id}'")`).
+   - **INFO Level (High-Level Milestones & Results Only)**:
+     - Step banners (`========== Step [X/Y]: ... ==========`) and item iteration headers.
+     - Phase transitions (`--> [Phase 1/3] Preprocessing...`, `--> [Phase 2/3] Executing...`, `--> [Phase 3/3] Postprocessing...`).
+     - Major collection/batch execution start & completion (`Executing Bruno CLI collection in ...`, `Bruno CLI collection executed successfully`).
+     - Critical runtime outputs and extracted identifiers (e.g. `Extracted Dataset ID: '...'`, `Created Chat ID: '...'`).
+     - Overall batch summaries and breakdown counts (e.g. `Dataset document status breakdown: Total=91 | DONE=0...`, `All 91 documents parsed successfully`).
+     - Per-item completion notifications (e.g. `Document 'xyz.pdf' parsed successfully (DONE) in 20.0s`).
+   - **DEBUG Level (Operational Details, Polling & File Mutations)**:
+     - Single request builds and execution in loops/polling (`run_bruno_request`, `Get Documents.yml`, `Parse Document.yml`).
+     - Intermediate polling progress ticks (e.g. percentage increase, OCR status updates, timeout resets).
+     - YAML template injections (`update_yml_payload_key`, `inject_prompt_into_bruno_yml`, token syncing).
+     - Multipart file updates (log concise counts like `with N files`, never print large arrays of file paths).
+     - Individual intermediate file saves (e.g. per-persona markdown files, context state JSON dumps).
+   - **External Library Logger Silencing**:
+     - Explicitly silence noisy third-party loggers (e.g. `logging.getLogger("pypdf").setLevel(logging.ERROR)`).
 
 4. **Markdown Prompts & Dict Path Injection**:
    - Markdown system prompts are stored separately in `src/prompts/*.md` for optimal readability and editing.

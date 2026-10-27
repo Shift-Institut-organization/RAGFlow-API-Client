@@ -106,7 +106,7 @@ class ConverserRunner:
         try:
             with open(history_file, "w", encoding="utf-8") as f:
                 json.dump(result_data, f, indent=2, ensure_ascii=False)
-            logger.info(f"Saved turn output JSON to '{history_file}'.")
+            logger.debug(f"Saved turn output JSON to '{history_file}'.")
         except Exception as exc:
             logger.warning(f"Failed to save turn history JSON at '{history_file}': {exc}")
 

@@ -218,7 +218,7 @@ def cancel_document_parse(
             f"RAGFlow API error cancelling document parsing for '{document_id}': code={code}, message='{msg}'."
         )
     else:
-        logger.info(f"Successfully sent parse cancellation request for document '{document_id}'.")
+        logger.debug(f"Successfully sent parse cancellation request for document '{document_id}'.")
 
 
 def check_document_progress(
@@ -302,7 +302,7 @@ def poll_single_document_status(
 
             has_progressed, reason = check_document_progress(latest_doc, last_doc_state)
             if has_progressed:
-                logger.info(
+                logger.debug(
                     f"Document '{doc_name}' made progress: {reason}. Resetting {max_timeout:.0f}s timeout window."
                 )
                 last_progress_time = time.time()
@@ -371,7 +371,7 @@ def parse_single_doc_attempt(
             "Skipping trigger request and attaching directly to status polling."
         )
     else:
-        logger.info(f"Triggering parse request for document '{doc_name}' (ID: {doc_id})...")
+        logger.debug(f"Triggering parse request for document '{doc_name}' (ID: {doc_id})...")
         try:
             trigger_document_parse(context, dataset_id, doc_id)
         except Exception as exc:
@@ -440,7 +440,9 @@ def handle_doc_second_attempt(
     if curr_status == "RUNNING":
         has_prog, reason = check_document_progress(curr_doc, doc_state)
         if has_prog:
-            logger.info(f"Document '{doc_name}' is RUNNING and made background progress: {reason}. Resuming polling...")
+            logger.debug(
+                f"Document '{doc_name}' is RUNNING and made background progress: {reason}. Resuming polling..."
+            )
             success, _status, _msg, latest_doc = poll_single_document_status(
                 context=context,
                 dataset_id=dataset_id,
@@ -465,7 +467,9 @@ def handle_doc_second_attempt(
             except Exception as exc:
                 logger.warning(f"Failed to cancel stalled document '{doc_name}': {exc}")
 
-    logger.info(f"--> [Retry {idx}/{retry_count}] Triggering parse request for document '{doc_name}' (ID: {doc_id})...")
+    logger.debug(
+        f"--> [Retry {idx}/{retry_count}] Triggering parse request for document '{doc_name}' (ID: {doc_id})..."
+    )
     return parse_single_doc_attempt(
         context=context,
         dataset_id=dataset_id,
@@ -552,7 +556,7 @@ def parse_documents_sequentially(
         except Exception:
             sources_dir = None
 
-    logger.info(f"Initiating sequential document parsing for dataset '{dataset_id}'...")
+    logger.debug(f"Initiating sequential document parsing for dataset '{dataset_id}'...")
     try:
         all_docs = fetch_all_dataset_documents(context, dataset_id)
     except TypeError:
@@ -659,12 +663,14 @@ def parse_documents_sequentially(
 class CreateDatasetStep(BaseCollectionStep):
     """Collection step for creating RAGFlow Datasets."""
 
-    def __init__(self, 
+    def __init__(
+        self,
         collection_dir: Path | str | None = None,
         skip_preprocess: bool = False,
         skip_run: bool = False,
         skip_postprocess: bool = False,
-        skip_parsing: bool = False):
+        skip_parsing: bool = False,
+    ):
         super().__init__(collection_dir, skip_preprocess, skip_run, skip_postprocess)
         self.skip_parsing = skip_parsing
 
@@ -674,7 +680,7 @@ class CreateDatasetStep(BaseCollectionStep):
 
     def preprocess(self, context: PipelineContext, item: Any | None = None) -> None:
         """Preprocessing hook: configures dataset name, stages and splits source documents (<=40 pages), and attaches to Upload Documents.yml."""
-        logger.info(f"Preprocessing Bruno request files for '{self.name}'...")
+        logger.debug(f"Preprocessing Bruno request files for '{self.name}'...")
 
         # 1. Update dataset name in Create Dataset.yml with project_name
         create_dataset_yml = self.collection_dir / "Create Dataset.yml"
@@ -682,7 +688,7 @@ class CreateDatasetStep(BaseCollectionStep):
             raise FileNotFoundError(f"Bruno request file not found: {create_dataset_yml}")
 
         update_yml_payload_key(create_dataset_yml, "name", context.project_name)
-        logger.info(f"Configured Dataset name to '{context.project_name}' in '{create_dataset_yml.name}'.")
+        logger.debug(f"Configured Dataset name to '{context.project_name}' in '{create_dataset_yml.name}'.")
 
         # 2. Stage and split source documents (<=40 pages)
         sources_dir = context.sources_dir
@@ -768,8 +774,8 @@ class CreateDatasetStep(BaseCollectionStep):
         context.set_data("dataset_id", dataset_id_str)
         staged_dir = context.data_dir / "staged_sources"
         sources_dir = staged_dir if staged_dir.exists() else context.sources_dir
-        
-        if not self.skip_parsing: 
+
+        if not self.skip_parsing:
             self.parse_documents_sequentially(context, dataset_id_str, sources_dir=sources_dir)
 
     def parse_documents_sequentially(

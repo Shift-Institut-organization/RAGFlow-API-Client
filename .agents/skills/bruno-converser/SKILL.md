@@ -44,10 +44,12 @@ The converser module consists of 3 distinct components:
 
 ## Core Engineering Principles
 
-1. **Structured Logging (INFO & DEBUG with F-Strings)**:
+1. **Structured Logging & Terminal Hygiene (Strict INFO vs. DEBUG)**:
    - Do NOT use bare `print()` statements for module logic or runner errors.
    - Always instantiate and use project loggers via `get_logger("bruno_converser.module_name")`.
    - Use f-strings for all parameters in log messages.
+   - **INFO**: High-level session milestones, persona switches, cleared history, and received response summaries.
+   - **DEBUG**: Turn payload saves, intermediate JSON writes, and low-level request parameters.
 
 2. **YAML & Payload Injection (`yml_injector.py`)**:
    - Use `update_yml_payload_key(yml_path, key_path, value)` from `bruno_populator.yml_injector` to update `chat_id`, `session_id`, and `messages` in `Converse.yml`.
