@@ -61,7 +61,7 @@ def fetch_documents_status(
     context: PipelineContext,
     dataset_id: str,
     single_calls_dir: Path | None = None,
-    page_size: int = 500,
+    page_size: int = 100,
     page: int = 1,
     doc_id: str | None = None,
     run_statuses: list[str] | None = None,
@@ -112,7 +112,7 @@ def fetch_documents_status(
 def fetch_all_dataset_documents(
     context: PipelineContext,
     dataset_id: str,
-    page_size: int = 500,
+    page_size: int = 100,
     run_statuses: list[str] | None = None,
     single_calls_dir: Path | None = None,
 ) -> list[dict[str, Any]]:
@@ -659,6 +659,15 @@ def parse_documents_sequentially(
 class CreateDatasetStep(BaseCollectionStep):
     """Collection step for creating RAGFlow Datasets."""
 
+    def __init__(self, 
+        collection_dir: Path | str | None = None,
+        skip_preprocess: bool = False,
+        skip_run: bool = False,
+        skip_postprocess: bool = False,
+        skip_parsing: bool = False):
+        super().__init__(collection_dir, skip_preprocess, skip_run, skip_postprocess)
+        self.skip_parsing = skip_parsing
+
     @property
     def name(self) -> str:
         return "RAGFlow Create Dataset"
@@ -687,7 +696,7 @@ class CreateDatasetStep(BaseCollectionStep):
             )
 
         staged_dir = context.data_dir / "staged_sources"
-        staged_files = prepare_staged_documents(source_files, staged_dir, max_pages=40)
+        staged_files = prepare_staged_documents(source_files, staged_dir, max_pages=20)
 
         upload_yml = self.collection_dir / "Upload Documents.yml"
         if not upload_yml.exists():
@@ -759,7 +768,9 @@ class CreateDatasetStep(BaseCollectionStep):
         context.set_data("dataset_id", dataset_id_str)
         staged_dir = context.data_dir / "staged_sources"
         sources_dir = staged_dir if staged_dir.exists() else context.sources_dir
-        self.parse_documents_sequentially(context, dataset_id_str, sources_dir=sources_dir)
+        
+        if not self.skip_parsing: 
+            self.parse_documents_sequentially(context, dataset_id_str, sources_dir=sources_dir)
 
     def parse_documents_sequentially(
         self,

@@ -10,7 +10,7 @@ import pypdf
 from bruno_populator.logger import get_logger
 
 logger = get_logger("bruno_populator.pdf_splitter")
-DEFAULT_MAX_PAGES = 40
+DEFAULT_MAX_PAGES = 20
 
 
 def get_pdf_page_count(file_path: Path) -> int:
