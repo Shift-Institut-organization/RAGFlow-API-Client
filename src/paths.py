@@ -24,3 +24,4 @@ STEPS_DATA_DIR_NAME = "steps"
 # Logging paths
 LOGS_DIR = PROJECT_ROOT / "logs"
 DEFAULT_LOG_FILE = LOGS_DIR / "ragflow_client.log"
+TEST_LOG_FILE = LOGS_DIR / "pytest.log"

@@ -4,6 +4,17 @@ from pathlib import Path
 
 import pytest
 
+from bruno_populator.logger import set_default_log_file
+from paths import TEST_LOG_FILE
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """
+    Configure all loggers to write to logs/pytest.log instead of ragflow_client.log.
+    Prevents pytest runs from polluting the main application runtime logs.
+    """
+    set_default_log_file(TEST_LOG_FILE, mode="w")
+
 
 @pytest.fixture(autouse=True)
 def isolate_single_calls_dir(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:

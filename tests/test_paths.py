@@ -3,6 +3,8 @@
 from paths import (
     BRUNO_DIR,
     CONTEXT_STATE_FILENAME,
+    DEFAULT_LOG_FILE,
+    LOGS_DIR,
     OUTPUT_JSON_FILENAME,
     PROJECT_ROOT,
     PROMPTS_DIR,
@@ -12,6 +14,7 @@ from paths import (
     STEPS_DATA_DIR_NAME,
     STEPS_DIR,
     SUMMARY_JSON_FILENAME,
+    TEST_LOG_FILE,
     USER_FEATURES_FILENAME,
 )
 
@@ -36,3 +39,5 @@ def test_project_paths_hierarchy():
     assert USER_FEATURES_FILENAME == "user_features.json"
     assert SOURCES_DIR_NAME == "sources"
     assert STEPS_DATA_DIR_NAME == "steps"
+    assert DEFAULT_LOG_FILE == LOGS_DIR / "ragflow_client.log"
+    assert TEST_LOG_FILE == LOGS_DIR / "pytest.log"
