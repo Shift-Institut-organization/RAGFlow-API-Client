@@ -61,14 +61,22 @@ def extract_chunks_from_turn_file(history_file: Path) -> list[dict[str, Any]]:
         logger.warning(f"Failed loading turn history JSON from '{history_file}': {exc}")
         return []
 
-    # Path 1: Bruno wrapper [0].results[0].response.data.data
+    # Path 1: Bruno wrapper [0].results[0].response.data(.data)
     target_data = None
     if isinstance(raw_data, list) and raw_data:
         res_list = raw_data[0].get("results", [])
         if res_list and isinstance(res_list, list):
-            target_data = res_list[0].get("response", {}).get("data", {}).get("data")
+            response_data = res_list[0].get("response", {}).get("data", {})
+            target_data = response_data.get("data", response_data) if isinstance(response_data, dict) else None
     elif isinstance(raw_data, dict):
-        target_data = raw_data.get("response", {}).get("data", {}).get("data", raw_data)
+        response_data = raw_data.get("response", {}).get("data", {})
+        target_data = response_data.get("data", response_data) if response_data else raw_data
+
+    # OpenAI-compatible responses carry the reference chunk list on choices[0].message
+    if isinstance(target_data, dict) and isinstance(target_data.get("choices"), list) and target_data["choices"]:
+        message = target_data["choices"][0].get("message", {})
+        ref = message.get("reference") if isinstance(message, dict) else None
+        return ref if isinstance(ref, list) else []
 
     if not isinstance(target_data, dict):
         return []

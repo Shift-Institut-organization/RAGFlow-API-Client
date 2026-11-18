@@ -7,6 +7,7 @@ import pytest
 
 from bruno_converser.cli import handle_slash_command
 from bruno_converser.report_generator import (
+    extract_chunks_from_turn_file,
     extract_page_numbers,
     format_page_numbers_str,
     generate_conversation_report,
@@ -139,3 +140,25 @@ def test_inspect_real_report_output_json():
                 print(f"    chunk[{c_idx}] id={c_id}, doc={doc_name}")
         else:
             print(f"  reference[{r_idx}]: {type(ref)} -> {ref}")
+
+
+def test_extract_chunks_from_openai_style_turn_file(tmp_path: Path):
+    turn_file = tmp_path / "persona_a_message_01.json"
+    chunk = {"content": "P+R needs a dense timetable.", "document_name": "study.pdf", "positions": [[16, 0, 1, 0, 1]]}
+    turn_file.write_text(
+        json.dumps(
+            [
+                {
+                    "results": [
+                        {
+                            "response": {
+                                "data": {"choices": [{"message": {"content": "Antwort [ID:0]", "reference": [chunk]}}]}
+                            }
+                        }
+                    ]
+                }
+            ]
+        ),
+        encoding="utf-8",
+    )
+    assert extract_chunks_from_turn_file(turn_file) == [chunk]

@@ -201,8 +201,9 @@ def test_session_init_raises_if_no_chats(tmp_path: Path):
 
 
 @patch("bruno_converser.runner.run_bruno_collection")
+@patch("bruno_converser.runner.update_yml_url")
 @patch("bruno_converser.runner.update_yml_payload_key")
-def test_converser_runner_send_message(mock_update_key, mock_run_bruno, tmp_path: Path):
+def test_converser_runner_send_message(mock_update_key, mock_update_url, mock_run_bruno, tmp_path: Path):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
 
@@ -248,3 +249,46 @@ def test_converser_runner_send_message(mock_update_key, mock_run_bruno, tmp_path
     assert len(session.history) == 2
     assert session.history[0]["content"] == "Hallo Test!"
     assert session.history[1]["content"] == "Persona response text from RAGFlow"
+
+
+@patch("bruno_converser.runner.run_bruno_collection")
+@patch("bruno_converser.runner.update_yml_url")
+@patch("bruno_converser.runner.update_yml_payload_key")
+def test_converser_runner_uses_openai_endpoint_with_full_history(
+    mock_update_key, mock_update_url, mock_run_bruno, tmp_path: Path
+):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    ctx = PipelineContext(config=AppConfig(data_dir=data_dir, base_url="http://ragflow:9222/"))
+    ctx.set_data("created_chats", {"persona_test": {"chat_id": "chat-100", "session_id": "sess-200"}})
+    session = ConversationSession(context=ctx)
+    session.history = [
+        {"role": "user", "content": "Erste Frage"},
+        {"role": "assistant", "persona": "persona_test", "content": "Erste Antwort"},
+    ]
+
+    col_dir = tmp_path / "converse_col"
+    col_dir.mkdir()
+    (col_dir / "Converse.yml").write_text("info:\n  name: Converse", encoding="utf-8")
+    runner = ConverserRunner(collection_dir=col_dir)
+
+    mock_run_bruno.return_value = [
+        {
+            "results": [
+                {
+                    "response": {
+                        "status": 200,
+                        "data": {"choices": [{"message": {"role": "assistant", "content": "OpenAI style answer"}}]},
+                    },
+                    "status": "pass",
+                }
+            ]
+        }
+    ]
+
+    assert runner.send_message(session, "Zweite Frage") == "OpenAI style answer"
+    mock_update_url.assert_called_once_with(
+        col_dir.resolve() / "Converse.yml", "http://ragflow:9222/api/v1/chats_openai/chat-100/chat/completions"
+    )
+    sent_messages = mock_update_key.call_args_list[-1].args[2]
+    assert [m["content"] for m in sent_messages] == ["Erste Frage", "Erste Antwort", "Zweite Frage"]

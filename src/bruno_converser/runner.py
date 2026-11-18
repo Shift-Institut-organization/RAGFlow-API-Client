@@ -10,8 +10,12 @@ from bruno_populator.logger import get_logger
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.runner import BrunoRunConfig, run_bruno_collection
-from bruno_populator.yml_injector import update_yml_payload_key
+from bruno_populator.yml_injector import update_yml_payload_key, update_yml_url
 from paths import BRUNO_DIR, OUTPUT_JSON_FILENAME
+
+# OpenAI-compatible endpoint: unlike /chats/{id}/completions (which ignores the 'messages' array and only
+# replays the history RAGFlow stored for a session_id), it answers from exactly the messages we send.
+CONVERSE_URL_TEMPLATE = "{base_url}/api/v1/chats_openai/{chat_id}/chat/completions"
 
 logger = get_logger("bruno_converser.runner")
 
@@ -69,17 +73,17 @@ class ConverserRunner:
             raise ValueError("User message content cannot be empty.")
 
         session.add_user_message(user_input)
-        chat_id, session_id = session.get_active_chat_credentials()
+        chat_id, _ = session.get_active_chat_credentials()
         messages_payload = session.build_payload_messages()
 
         logger.info(
             f"Preparing Converse request for persona '{session.active_persona_key}' "
-            f"(chat_id='{chat_id}', session_id='{session_id}', messages={len(messages_payload)})..."
+            f"(chat_id='{chat_id}', messages={len(messages_payload)})..."
         )
 
-        # Inject updated variables into Converse.yml inline JSON payload
-        update_yml_payload_key(self.converse_yml, "chat_id", chat_id)
-        update_yml_payload_key(self.converse_yml, "session_id", session_id)
+        # Inject target chat URL and the full conversation history into Converse.yml
+        base_url = session.context.base_url.rstrip("/")
+        update_yml_url(self.converse_yml, CONVERSE_URL_TEMPLATE.format(base_url=base_url, chat_id=chat_id))
         update_yml_payload_key(self.converse_yml, "messages", messages_payload)
 
         # Execute Bruno collection
@@ -117,6 +121,8 @@ class ConverserRunner:
         """Extract assistant answer text from Bruno JSON output report."""
         # Try key paths: response.data.data.answer -> response.data.data.content -> response.data.data
         for key_path in [
+            "[0].results[0].response.data.choices[0].message.content",
+            "response.data.choices[0].message.content",
             "response.data.data.answer",
             "response.data.data.content",
             "[0].results[0].response.data.data.answer",

@@ -164,6 +164,16 @@ def update_yml_payload_key(
     logger.debug(f"Successfully updated YAML request file at '{resolved_yml}' at key path '{key_path}'.")
 
 
+def update_yml_url(yml_path: Path | str, url: str) -> None:
+    """Update the request URL (http.url) of a Bruno YAML request file with an inline JSON body."""
+    resolved_yml, yml_dict = _load_bruno_yml(yml_path)
+    payload = _extract_json_payload(yml_dict, resolved_yml)
+
+    yml_dict["http"]["url"] = url
+    _dump_and_save_bruno_yml(resolved_yml, yml_dict, payload)
+    logger.debug(f"Successfully updated request URL in YAML file at '{resolved_yml}' to '{url}'.")
+
+
 def update_multipart_files_in_yml(
     yml_path: Path | str,
     file_paths: list[Path | str],
