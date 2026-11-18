@@ -1,5 +1,6 @@
 """Session manager for multi-persona conversation history and persona state."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -15,15 +16,36 @@ def clean_persona_name(key: str) -> str:
     return key.replace("persona_", "").replace("_", "-")
 
 
+def _prompt_field(prompt: str, field: str) -> str | None:
+    """Extract a '- FIELD: value' line from a generated persona system prompt."""
+    match = re.search(rf"^\s*-\s*{re.escape(field)}:\s*(.+)$", prompt, flags=re.MULTILINE)
+    return match.group(1).strip() if match else None
+
+
+def describe_persona(key: str, prompt: str | None) -> dict[str, str]:
+    """Build display info (name, role) for a persona from its generated system prompt."""
+    name = None
+    role = ""
+    if prompt:
+        name = _prompt_field(prompt, "NAME")
+        # Placeholder names like '[NAME EINER PERSON ...]' fall back to the prompt heading
+        if not name or name.startswith("["):
+            heading = re.search(r"^#\s*System-Prompt f\w+r Persona:\s*(.+)$", prompt, flags=re.MULTILINE)
+            name = heading.group(1).strip() if heading else None
+        role = _prompt_field(prompt, "PROJEKT-ROLLE") or ""
+    return {"key": key, "name": name or clean_persona_name(key), "role": role}
+
+
 class ConversationSession:
     """Manages active persona selection and continuous multi-persona conversation history."""
 
-    def __init__(self, context: PipelineContext | None = None):
+    def __init__(self, context: PipelineContext | None = None, history_dir: Path | None = None):
         if context is None:
             context = PipelineContext()
             context.load_existing_state()
 
         self.context = context
+        self._history_dir_override = history_dir
         chats_data = self.context.get_data("created_chats")
 
         if not isinstance(chats_data, dict) or not chats_data:
@@ -34,6 +56,12 @@ class ConversationSession:
 
         self.created_chats: dict[str, dict[str, str]] = chats_data
         self.persona_keys: list[str] = sorted(list(self.created_chats.keys()))
+        prompts = self.context.get_data("generated_persona_prompts")
+        prompts = prompts if isinstance(prompts, dict) else {}
+        # Human-readable names (as shown in the UI) used to label other personas' messages for the LLM
+        self.display_names: dict[str, str] = {
+            key: describe_persona(key, prompts.get(key))["name"] for key in self.persona_keys
+        }
         self.active_persona_key: str = self.persona_keys[0]
         self.history: list[dict[str, Any]] = []
 
@@ -43,9 +71,9 @@ class ConversationSession:
 
     @property
     def history_dir(self) -> Path:
-        """Return Path to history directory in active environment data path, creating it if needed."""
+        """Return Path to history directory (override or data_dir/history), creating it if needed."""
 
-        dir_path = (self.context.data_dir / "history").resolve()
+        dir_path = (self._history_dir_override or self.context.data_dir / "history").resolve()
         dir_path.mkdir(parents=True, exist_ok=True)
         return dir_path
 
@@ -147,7 +175,7 @@ class ConversationSession:
             elif role == "assistant":
                 origin_persona = msg.get("persona", "")
                 if origin_persona and origin_persona != self.active_persona_key:
-                    name_tag = clean_persona_name(origin_persona)
+                    name_tag = self.display_names.get(origin_persona) or clean_persona_name(origin_persona)
                     prefixed_content = f"[Persona: {name_tag}] {content}"
                     formatted_messages.append({"role": "assistant", "content": prefixed_content})
                 else:

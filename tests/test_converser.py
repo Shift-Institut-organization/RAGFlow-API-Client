@@ -292,3 +292,33 @@ def test_converser_runner_uses_openai_endpoint_with_full_history(
     )
     sent_messages = mock_update_key.call_args_list[-1].args[2]
     assert [m["content"] for m in sent_messages] == ["Erste Frage", "Erste Antwort", "Zweite Frage"]
+
+
+def test_payload_labels_other_personas_with_display_names(tmp_path: Path):
+    ctx = PipelineContext(config=AppConfig(data_dir=tmp_path))
+    ctx.set_data(
+        "created_chats",
+        {
+            "persona_michael_julia_hoffmann": {"chat_id": "c1", "session_id": "s1"},
+            "persona_dipl_-ing_sabine_meier": {"chat_id": "c2", "session_id": "s2"},
+        },
+    )
+    ctx.set_data(
+        "generated_persona_prompts",
+        {
+            "persona_michael_julia_hoffmann": "# System-Prompt für Persona: Michael\n\n- NAME: Michael & Julia Hoffmann\n",
+            "persona_dipl_-ing_sabine_meier": "# System-Prompt für Persona: Sabine\n\n- NAME: Dipl.-Ing. Sabine Meier\n",
+        },
+    )
+    session = ConversationSession(context=ctx)
+    session.add_user_message("Was denkt ihr?")
+    session.add_persona_response("persona_michael_julia_hoffmann", "Mehr Busse!")
+    session.add_persona_response("persona_dipl_-ing_sabine_meier", "Dichter Takt.")
+    session.add_user_message("Sabine, was halten Sie von Michaels Idee?")
+
+    session.set_active_persona("persona_dipl_-ing_sabine_meier")
+    assert session.build_payload_messages()[1:3] == [
+        {"role": "assistant", "content": "[Persona: Michael & Julia Hoffmann] Mehr Busse!"},
+        # The persona's own earlier reply stays unlabeled
+        {"role": "assistant", "content": "Dichter Takt."},
+    ]
