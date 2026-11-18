@@ -41,9 +41,9 @@ def parse_persona_prompts(text: str) -> list[tuple[str, str]]:
     parsed: list[tuple[str, str]] = []
     seen_names: dict[str, int] = {}
 
-    strict_header_pattern = r"# System-Prompt f[üu]r Persona:\s*([^\r\n]+)"
+    strict_header_pattern = r"# System-Prompt (?:f[üu]r|fÃ¼r)\s+Persona:\s*([^\r\n]+)"
     loose_header_pattern = (
-        r"#+\s*(?:\*\*)?System-Prompt\s*(?:f[üu]r\s*)?(?:die\s*)?(?:Persona)?:?\s*([^\r\n*]+)(?:\*\*)?"
+        r"#+\s*(?:\*\*)?System-Prompt\s*(?:(?:f[üu]r|fÃ¼r)\s*)?(?:die\s*)?(?:Persona)?:?\s*([^\r\n*]+)(?:\*\*)?"
     )
 
     for block in raw_blocks:
@@ -89,7 +89,16 @@ def parse_persona_prompts(text: str) -> list[tuple[str, str]]:
 def sanitize_persona_filename(persona_name: str) -> str:
     """Sanitize persona name into a clean markdown filename (e.g. 'Günther' -> 'persona_guenther.md')."""
     cleaned = persona_name.strip().lower()
-    cleaned = cleaned.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    cleaned = (
+        cleaned.replace("ä", "ae")
+        .replace("ö", "oe")
+        .replace("ü", "ue")
+        .replace("ß", "ss")
+        .replace("ã¤", "ae")
+        .replace("ã¶", "oe")
+        .replace("ã¼", "ue")
+        .replace("ãÿ", "ss")
+    )
     cleaned = re.sub(r"[^\w\-]", "_", cleaned)
     cleaned = re.sub(r"_+", "_", cleaned).strip("_")
     return f"persona_{cleaned}.md" if not cleaned.startswith("persona_") else f"{cleaned}.md"
@@ -198,22 +207,22 @@ class CreateSystemPromptsStep(BaseCollectionStep):
 
         # Validate blueprint sections and RAG placeholder for each persona prompt
         required_headers = [
-            "DEINE IDENTITÄT:",
-            "NAME:",
-            "ALTER:",
-            "CHARAKTER & SPRACHSTIL:",
-            "PROJEKT-ROLLE:",
-            "HAUPTBEDÜRFNIS:",
+            ("DEINE IDENTITÄT:", "DEINE IDENTITÃ„T:"),
+            ("NAME:",),
+            ("ALTER:",),
+            ("CHARAKTER & SPRACHSTIL:",),
+            ("PROJEKT-ROLLE:",),
+            ("HAUPTBEDÜRFNIS:", "HAUPTBEDÃœRFNIS:"),
         ]
         for persona_name, prompt_text in parsed_prompts:
             if "{knowledge}" not in prompt_text:
                 raise BrunoPopulatorError(
                     f"Generated prompt for persona '{persona_name}' is missing mandatory RAG placeholder '{{knowledge}}'."
                 )
-            for header in required_headers:
-                if header not in prompt_text:
+            for headers in required_headers:
+                if not any(h in prompt_text for h in headers):
                     raise BrunoPopulatorError(
-                        f"Generated prompt for persona '{persona_name}' is missing required blueprint section '{header}'."
+                        f"Generated prompt for persona '{persona_name}' is missing required blueprint section '{headers[0]}'."
                     )
 
     def set_context(
