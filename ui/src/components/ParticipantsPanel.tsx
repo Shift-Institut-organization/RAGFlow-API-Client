@@ -1,0 +1,59 @@
+import { PersonaAvatar } from "@/components/PersonaAvatar"
+import type { PersonaView } from "@/lib/personas"
+import { cn } from "@/lib/utils"
+
+interface Props {
+  personas: PersonaView[]
+  activePersona: string | null
+  typing: string | null
+  onMention: (persona: PersonaView) => void
+}
+
+export function ParticipantsPanel({ personas, activePersona, typing, onMention }: Props) {
+  return (
+    <aside className="hidden w-72 shrink-0 flex-col border-l bg-slate-50/60 xl:flex">
+      <div className="px-5 pt-5 pb-3">
+        <div className="text-[11px] font-medium tracking-wider text-slate-500 uppercase">
+          Participants · {personas.length}
+        </div>
+        <p className="mt-1 text-xs text-slate-400">Click a persona to tag them in your message.</p>
+      </div>
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+        {personas.map((p) => {
+          const active = p.key === activePersona
+          return (
+            <button
+              key={p.key}
+              onClick={() => onMention(p)}
+              className={cn(
+                "flex w-full items-start gap-3 rounded-lg border border-transparent px-2.5 py-2 text-left transition-colors hover:border-slate-200 hover:bg-white",
+                active && "border-slate-200 bg-white shadow-xs",
+              )}
+            >
+              <div className="relative">
+                <PersonaAvatar initials={p.initials} color={p.color} />
+                {typing === p.key && (
+                  <span className="absolute -right-0.5 -bottom-0.5 size-3 animate-pulse rounded-full border-2 border-white bg-emerald-500" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium text-slate-800">{p.name}</span>
+                  {active && (
+                    <span
+                      className="shrink-0 rounded px-1.5 py-px text-[10px] font-semibold"
+                      style={{ color: p.color.fg, backgroundColor: p.color.soft }}
+                    >
+                      ACTIVE
+                    </span>
+                  )}
+                </div>
+                {p.role && <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-slate-500">{p.role}</div>}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </aside>
+  )
+}

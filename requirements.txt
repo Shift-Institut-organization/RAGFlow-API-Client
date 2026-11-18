@@ -1,4 +1,10 @@
 pydantic>=2.0
 pyyaml
+
+# Dev
 pytest
 ruff
+
+# Chatting interface
+fastapi>=0.110
+uvicorn>=0.29

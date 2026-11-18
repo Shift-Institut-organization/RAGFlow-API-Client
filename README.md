@@ -94,6 +94,19 @@ Both items are required:
 | [`start_persona_creation.py`](start_persona_creation.py) | Runs the 3-stage pipeline: generates persona prompts, provisions dataset & uploads/parses documents, creates chat assistants. | `python start_persona_creation.py` |
 | [`start_converse.py`](start_converse.py) | Starts the interactive multi-persona terminal chat with persona switching and `/report` exports. | `python start_converse.py` |
 | [`start_bruno.py`](start_bruno.py) | Bruno utility: runs single requests or syncs/clears `.env` tokens in collection files for Bruno Desktop App testing. | `python start_bruno.py --sync-tokens`<br>`python start_bruno.py --clear-tokens` |
+| [`start_ui.py`](start_ui.py) | Starts the web chat UI (FastAPI + React) for all populated projects in `data/`. Builds `ui/dist` on first run (needs Node.js). | `python start_ui.py`<br>`python start_ui.py --mock` |
+
+---
+
+## Web UI
+
+`python start_ui.py` serves the group-chat UI at http://127.0.0.1:8765. The project is chosen in the sidebar (no `.env` change needed). Every folder in `data/` whose `context_state.json` contains `created_chats` can be selected.
+
+- **Sessions** are stored per project in `data/<Project>/sessions/<id>/session.json`, with the raw per-turn RAGFlow responses in `turns/`.
+- **Tagging:** `@Persona` tags one or more participants, who reply in the order they were tagged. A message without a tag goes to the persona addressed last.
+- **Export** writes `conversation_report.md` into the session folder and can open it directly.
+- `--mock` returns canned replies without calling RAGFlow, for UI work. `--rebuild` rebuilds the frontend.
+- **Frontend development:** run `python start_ui.py --api-only` and `npm run dev` in `ui/` (Vite proxies `/api`).
 
 ---
 
