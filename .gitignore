@@ -56,3 +56,4 @@ desktop.ini
 
 # Agent / Local IDE internal configurations
 .gemini/
+.claude/
