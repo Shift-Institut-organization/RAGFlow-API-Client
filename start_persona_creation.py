@@ -30,8 +30,8 @@ def main() -> None:
 
     runner = PipelineRunner(context=context)
     runner.add_step(CreateSystemPromptsStep(skip_run=True))
-    runner.add_step(CreateDatasetStep(skip_run=False, skip_parsing=False))
-    # runner.add_step(CreateChatsStep(skip_run=False))
+    runner.add_step(CreateDatasetStep(skip_run=True, skip_parsing=True))
+    runner.add_step(CreateChatsStep(skip_run=True))
 
     final_context = runner.run()
     logger.info("Master Pipeline Execution finished successfully!")
