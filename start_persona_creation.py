@@ -29,9 +29,9 @@ def main() -> None:
     logger.debug(f"LOG_LEVEL: {level_name}")
 
     runner = PipelineRunner(context=context)
-    runner.add_step(CreateSystemPromptsStep(skip_run=True))
-    runner.add_step(CreateDatasetStep(skip_run=True, skip_parsing=True))
-    runner.add_step(CreateChatsStep(skip_run=True))
+    runner.add_step(CreateSystemPromptsStep(skip_run=False))
+    runner.add_step(CreateDatasetStep(skip_run=False, skip_parsing=False))
+    runner.add_step(CreateChatsStep(skip_run=False))
 
     final_context = runner.run()
     logger.info("Master Pipeline Execution finished successfully!")
