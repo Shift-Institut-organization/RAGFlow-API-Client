@@ -2,10 +2,9 @@ info:
   name: Create Dataset
   type: http
   seq: 1
-
 http:
   method: POST
-  url: http://localhost:9222/api/v1/datasets
+  url: http://localhost:9380/api/v1/datasets
   headers:
     - name: Content-Type
       value: application/json
@@ -13,18 +12,16 @@ http:
     type: json
     data: |-
       {
-        "name": "Seniorenheim Auto",
+        "name": "vr_bank",
         "parse_type": 1,
         "chunk_method": "naive",
         "pipeline_id": ""
       }
   auth: inherit
-
 runtime:
   scripts:
     - type: after-response
       code: bru.setVar("datasetId", res.body.data.id)
-
 settings:
   encodeUrl: true
   timeout: 0

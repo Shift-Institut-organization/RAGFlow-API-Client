@@ -41,7 +41,7 @@ def test_step_preprocess_execution(step_cls: type[BaseCollectionStep], tmp_path:
     (dummy_sources / "doc1.pdf").write_bytes(b"%PDF-1.4 dummy")
 
     step = step_cls(collection_dir=col_copy)
-    context = PipelineContext(base_url="http://localhost:9222", data_dir=dummy_data)
+    context = PipelineContext(base_url="http://localhost:9380", data_dir=dummy_data)
     context.set_data("dataset_id", "test_ds_id")
     context.set_data("generated_persona_prompts", {"persona_test": "Test Prompt"})
 

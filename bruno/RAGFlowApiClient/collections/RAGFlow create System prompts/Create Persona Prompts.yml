@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chat/completions
+  url: http://localhost:9380/api/v1/chat/completions
   body:
     type: json
     data: |-

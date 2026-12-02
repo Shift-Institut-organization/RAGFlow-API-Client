@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:9222/api/v1/datasets/13958958a78511f1b7759790bb2eaa72/documents
+  url: http://localhost:9380/api/v1/datasets/8d908d5cde7b11f1a817217cb0c571a0/documents?page_size=100&id=91621914de7b11f1a817217cb0c571a0
   auth: inherit
 
 settings:

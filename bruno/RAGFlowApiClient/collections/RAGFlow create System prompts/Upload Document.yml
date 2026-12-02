@@ -4,7 +4,7 @@ info:
   seq: 2
 http:
   method: POST
-  url: http://localhost:9222/api/v1/documents/upload
+  url: http://localhost:9380/api/v1/documents/upload
   headers:
     - name: Content-Type
       value: multipart/form-data
@@ -13,7 +13,8 @@ http:
     data:
       - name: file
         type: file
-        value: []
+        value:
+          - C:\Users\Legion\Desktop\Code\Shift\RAGFlowAPIClient\data\vr_bank\requirements.md
   auth: inherit
 runtime:
   scripts:

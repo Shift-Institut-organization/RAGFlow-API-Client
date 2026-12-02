@@ -5,7 +5,7 @@ info:
 
 http:
   method: PUT
-  url: http://localhost:9222/api/v1/datasets/{{datasetId}}
+  url: http://localhost:9380/api/v1/datasets/{{datasetId}}
   headers:
     - name: Content-Type
       value: application/json
@@ -14,7 +14,7 @@ http:
     data: |-
       {
         "parser_config": {
-          "ext": {
+          "metadata": {
             "metadata": [
               {
                 "description": "A list of explicit, granular demographic facts stated in the chunk. Extract specific demographic attributes of individuals mentioned or broader groups. Do not summarize; extract the literal raw attributes found.",
@@ -31,7 +31,7 @@ http:
             ],
             "built_in_metadata": [],
             "enable_metadata": true,
-            "llm_id": "gemma4-26b___OpenAI-API@OpenAI-API-Compatible"
+            "llm_id": "Gemma 4 26B@default@OpenAI-API-Compatible"
           }
         }
       }

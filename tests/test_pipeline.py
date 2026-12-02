@@ -79,13 +79,13 @@ def test_pipeline_context_embeds_app_config(tmp_path: Path):
 
 
 def test_pipeline_context_serialization(tmp_path: Path):
-    ctx = PipelineContext(base_url="http://localhost:9222")
+    ctx = PipelineContext(base_url="http://localhost:9380")
     ctx.set_data("key1", "val1")
 
     saved = ctx.save_state(tmp_path / "state.json")
     loaded = PipelineContext.load_state(saved)
 
-    assert loaded.base_url == "http://localhost:9222"
+    assert loaded.base_url == "http://localhost:9380"
     assert loaded.get_data("key1") == "val1"
 
 
@@ -577,7 +577,7 @@ def test_sequential_document_parsing_trigger_error_retry(monkeypatch):
 def test_trigger_document_parse_api_error(tmp_path: Path, monkeypatch):
     from bruno_populator.steps.step_2_create_dataset import trigger_document_parse
 
-    context = PipelineContext(base_url="http://localhost:9222")
+    context = PipelineContext(base_url="http://localhost:9380")
 
     mock_error_report = [
         {
@@ -1076,7 +1076,7 @@ def test_create_chats_step_lifecycle(tmp_path: Path):
   name: Create Chat
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chats
+  url: http://localhost:9380/api/v1/chats
   body:
     type: json
     data: |-
@@ -1353,7 +1353,7 @@ def test_unreadable_pdf_logs_error(tmp_path: Path, caplog: pytest.LogCaptureFixt
 def test_cancel_document_parse(tmp_path: Path, monkeypatch):
     from bruno_populator.steps.step_2_create_dataset import cancel_document_parse
 
-    context = PipelineContext(base_url="http://localhost:9222")
+    context = PipelineContext(base_url="http://localhost:9380")
     executed_requests = []
 
     def mock_run(req_file, *args, **kwargs):
@@ -1538,7 +1538,7 @@ def test_step_1_preprocess_injects_project_chat_name(tmp_path: Path):
   seq: 1
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chats
+  url: http://localhost:9380/api/v1/chats
   body:
     type: json
     data: |-
@@ -1560,7 +1560,7 @@ http:
   seq: 2
 http:
   method: POST
-  url: http://localhost:9222/api/v1/upload
+  url: http://localhost:9380/api/v1/upload
   body:
     type: multipart
     multipart:
@@ -1601,7 +1601,7 @@ def test_step_2_preprocess_injects_project_dataset_name(tmp_path: Path):
   seq: 1
 http:
   method: POST
-  url: http://localhost:9222/api/v1/datasets
+  url: http://localhost:9380/api/v1/datasets
   body:
     type: json
     data: |-
@@ -1621,7 +1621,7 @@ http:
   seq: 2
 http:
   method: POST
-  url: http://localhost:9222/api/v1/upload
+  url: http://localhost:9380/api/v1/upload
   body:
     type: multipart
     multipart:
@@ -1713,7 +1713,7 @@ def test_fetch_documents_status_query_params(tmp_path: Path, monkeypatch):
     from bruno_populator.pipeline.context import PipelineContext
     from bruno_populator.steps.step_2_create_dataset import fetch_documents_status
 
-    context = PipelineContext(base_url="http://localhost:9222")
+    context = PipelineContext(base_url="http://localhost:9380")
     single_calls_dir = tmp_path / "single_calls"
 
     def mock_run(request_file_path, env=None, output_json_path=None, token=None):

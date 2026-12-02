@@ -259,7 +259,7 @@ def test_converser_runner_uses_openai_endpoint_with_full_history(
 ):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    ctx = PipelineContext(config=AppConfig(data_dir=data_dir, base_url="http://ragflow:9222/"))
+    ctx = PipelineContext(config=AppConfig(data_dir=data_dir, base_url="http://ragflow:9380/"))
     ctx.set_data("created_chats", {"persona_test": {"chat_id": "chat-100", "session_id": "sess-200"}})
     session = ConversationSession(context=ctx)
     session.history = [
@@ -288,7 +288,7 @@ def test_converser_runner_uses_openai_endpoint_with_full_history(
 
     assert runner.send_message(session, "Zweite Frage") == "OpenAI style answer"
     mock_update_url.assert_called_once_with(
-        col_dir.resolve() / "Converse.yml", "http://ragflow:9222/api/v1/chats_openai/chat-100/chat/completions"
+        col_dir.resolve() / "Converse.yml", "http://ragflow:9380/api/v1/chats_openai/chat-100/chat/completions"
     )
     sent_messages = mock_update_key.call_args_list[-1].args[2]
     assert [m["content"] for m in sent_messages] == ["Erste Frage", "Erste Antwort", "Zweite Frage"]

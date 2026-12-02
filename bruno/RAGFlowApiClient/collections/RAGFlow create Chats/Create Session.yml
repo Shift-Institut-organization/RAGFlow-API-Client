@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chats/{{name1}}/sessions
+  url: http://localhost:9380/api/v1/chats/{{name1}}/sessions
   body:
     type: json
     data: |-

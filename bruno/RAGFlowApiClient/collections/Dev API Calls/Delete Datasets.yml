@@ -5,7 +5,7 @@ info:
 
 http:
   method: DELETE
-  url: http://localhost:9222/api/v1/datasets
+  url: http://localhost:9380/api/v1/datasets
   body:
     type: json
     data: |-

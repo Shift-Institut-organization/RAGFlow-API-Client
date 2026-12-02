@@ -5,7 +5,7 @@ info:
 
 http:
   method: DELETE
-  url: http://localhost:9222/api/v1/chats
+  url: http://localhost:9380/api/v1/chats
   body:
     type: json
     data: |-

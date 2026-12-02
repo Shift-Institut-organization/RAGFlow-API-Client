@@ -424,7 +424,7 @@ class BaseCollectionStep(ABC):
         """
         from bruno_populator.request_builder import BrunoRequestBuilder
 
-        base_url = context.base_url if context else "http://localhost:9222"
+        base_url = context.base_url if context else "http://localhost:9380"
         builder = BrunoRequestBuilder(
             name=name,
             method=method,

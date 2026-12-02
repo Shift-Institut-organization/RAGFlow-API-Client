@@ -22,7 +22,7 @@ def test_prompt_injection_and_extraction(tmp_path: Path):
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chats
+  url: http://localhost:9380/api/v1/chats
   body:
     type: json
     data: |-
@@ -53,7 +53,7 @@ def test_update_multipart_files_in_yml(tmp_path: Path):
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/upload
+  url: http://localhost:9380/api/v1/upload
   body:
     type: multipart
     multipart:
@@ -86,7 +86,7 @@ def test_update_chat_yml_request(tmp_path: Path):
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chats
+  url: http://localhost:9380/api/v1/chats
   body:
     type: json
     data: |-
@@ -124,7 +124,7 @@ def test_update_yml_payload_key(tmp_path: Path):
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chat/completions
+  url: http://localhost:9380/api/v1/chat/completions
   body:
     type: json
     data: |-

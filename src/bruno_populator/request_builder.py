@@ -44,7 +44,7 @@ class BrunoRequestBuilder:
         method: HttpMethod = "POST",
         url: str = "",
         seq: int = 1,
-        base_url: str = "http://localhost:9222",
+        base_url: str = "http://localhost:9380",
     ):
         self.name = name
         self.method = method

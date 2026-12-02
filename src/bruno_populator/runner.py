@@ -1,6 +1,7 @@
 """Subprocess wrapper for Bruno CLI execution with strict error checking."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,10 @@ from bruno_populator.logger import get_logger
 from bruno_populator.yml_injector import temporary_collection_token
 
 logger = get_logger("bruno_populator.runner")
+
+# On Windows `bru` is a .cmd shim and needs the shell to resolve it. On POSIX,
+# shell=True with an argument list runs only cmd[0] ("bru") and drops the rest.
+_USE_SHELL = os.name == "nt"
 
 
 def build_bru_command(config: BrunoRunConfig) -> list[str]:
@@ -60,7 +65,7 @@ def run_bruno_collection(config: BrunoRunConfig) -> dict[str, Any] | None:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                shell=True,
+                shell=_USE_SHELL,
             )
 
     except FileNotFoundError as exc:
@@ -145,7 +150,7 @@ def run_bruno_request(
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                shell=True,
+                shell=_USE_SHELL,
             )
     except FileNotFoundError as exc:
         logger.error(f"Bruno CLI ('bru') executable not found: {exc}")

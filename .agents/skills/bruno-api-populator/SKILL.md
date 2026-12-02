@@ -204,7 +204,7 @@ from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.pipeline.orchestrator import PipelineRunner
 from bruno_populator.steps import CreateSystemPromptsStep, MyCollectionStep
 
-context = PipelineContext(base_url="http://localhost:9222")
+context = PipelineContext(base_url="http://localhost:9380")
 runner = PipelineRunner(context=context)
 
 # Steps execute strictly in registration order

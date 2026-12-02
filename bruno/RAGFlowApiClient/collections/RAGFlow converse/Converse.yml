@@ -2,10 +2,9 @@ info:
   name: Converse
   type: http
   seq: 1
-
 http:
   method: POST
-  url: http://localhost:9222/api/v1/chats/{{chat_id}}/completions
+  url: http://localhost:9380/api/v1/chats_openai/e81399b4deb611f1a817217cb0c571a0/chat/completions
   headers:
     - name: Content-Type
       value: application/json
@@ -18,7 +17,6 @@ http:
         "session_id": "{{session_id}}"
       }
   auth: inherit
-
 settings:
   encodeUrl: true
   timeout: 0

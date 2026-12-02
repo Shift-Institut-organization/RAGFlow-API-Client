@@ -24,7 +24,7 @@ Automates dataset seeding, document parsing, and multi-persona chat provisioning
 ### Prerequisites
 - Python 3.10+
 - Bruno CLI: `npm install -g @usebruno/cli`
-- RAGFlow running locally or remotely (default: `http://localhost:9222`)
+- RAGFlow running locally or remotely (default: `http://localhost:9380`)
 
 ### 1. Setup
 ```bash
@@ -40,7 +40,7 @@ pip install -r requirements.txt
 
 ### 2. Configure (`.env`)
 ```env
-BASE_URL=http://localhost:9222
+BASE_URL=http://localhost:9380
 RAGFLOW_API_KEY=<ragflow-your_key_here>
 DATA_DIR=data/<project requirements and sources>
 DEBUG=false

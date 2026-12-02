@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:9222/api/v1/datasets/adb61e669bb011f1a6cd9fea5b1ff0a4/metadata/summary
+  url: http://localhost:9380/api/v1/datasets/adb61e669bb011f1a6cd9fea5b1ff0a4/metadata/summary
   body:
     type: json
     data: |-

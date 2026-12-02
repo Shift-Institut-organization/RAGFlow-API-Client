@@ -4,7 +4,7 @@ info:
   seq: 3
 http:
   method: POST
-  url: http://localhost:9222/api/v1/datasets/{{datasetId}}/documents
+  url: http://localhost:9380/api/v1/datasets/{{datasetId}}/documents
   headers:
     - name: Content-Type
       value: multipart/form-data

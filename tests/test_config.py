@@ -20,7 +20,7 @@ def test_dataset_document_config_valid(tmp_path: Path):
     )
 
     assert config.dataset_id == "test-dataset-123"
-    assert config.api_url == "http://localhost:9222/api/v1/datasets/test-dataset-123/documents"
+    assert config.api_url == "http://localhost:9380/api/v1/datasets/test-dataset-123/documents"
 
 
 def test_dataset_document_config_invalid_dir(tmp_path: Path):

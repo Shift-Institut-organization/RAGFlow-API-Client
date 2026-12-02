@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: http://localhost:9222/api/v1/openai/82cd2694962511f1a831c528bd6bc11a/chat/completions
+  url: http://localhost:9380/api/v1/openai/82cd2694962511f1a831c528bd6bc11a/chat/completions
   body:
     type: json
     data: |-

@@ -5,7 +5,7 @@ info:
 
 http:
   method: DELETE
-  url: http://localhost:9222/api/v1/datasets/ds-1/chunks
+  url: http://localhost:9380/api/v1/datasets/87c8c674d21311f1955477ed1fce1a0b/chunks
   body:
     type: json
     data: |-

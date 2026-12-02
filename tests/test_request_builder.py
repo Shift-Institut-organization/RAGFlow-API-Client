@@ -14,7 +14,7 @@ def test_bruno_request_builder_json_payload(tmp_path: Path):
             method="POST",
             url="/api/v1/chats",
             seq=1,
-            base_url="http://localhost:9222",
+            base_url="http://localhost:9380",
         )
         .set_json_body({"name": "Chat Session", "llm_id": "qwen3.6-27b"})
         .add_header("X-Custom-Header", "Value123")
@@ -31,7 +31,7 @@ def test_bruno_request_builder_json_payload(tmp_path: Path):
     assert data["info"]["type"] == "http"
     assert data["info"]["seq"] == 1
     assert data["http"]["method"] == "POST"
-    assert data["http"]["url"] == "http://localhost:9222/api/v1/chats"
+    assert data["http"]["url"] == "http://localhost:9380/api/v1/chats"
     assert data["http"]["body"]["type"] == "json"
     assert "Chat Session" in data["http"]["body"]["data"]
 
@@ -43,7 +43,7 @@ def test_bruno_request_builder_multipart(tmp_path: Path):
     builder = BrunoRequestBuilder(
         name="Upload Doc",
         method="POST",
-        url="http://localhost:9222/api/v1/datasets/123/documents",
+        url="http://localhost:9380/api/v1/datasets/123/documents",
     ).set_multipart_files([file1])
 
     out_yaml = tmp_path / "upload.yml"

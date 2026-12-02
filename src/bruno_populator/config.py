@@ -17,7 +17,7 @@ from paths import (
 class AppConfig(BaseModel):
     """Main application configuration loaded from environment or .env file."""
 
-    base_url: str = "http://localhost:9222"
+    base_url: str = "http://localhost:9380"
     api_key: str = ""
     debug: bool = False
     data_dir: Path
@@ -124,7 +124,7 @@ def load_app_config(
     """
     load_dotenv(env_file_path)
 
-    cfg_base_url = base_url if base_url is not None else os.environ.get("BASE_URL", "http://localhost:9222")
+    cfg_base_url = base_url if base_url is not None else os.environ.get("BASE_URL", "http://localhost:9380")
     api_key = os.environ.get("RAGFLOW_API_KEY") or os.environ.get("API_KEY") or ""
     debug_str = os.environ.get("DEBUG", "false")
     debug = str(debug_str).lower() in ("true", "1", "yes")
@@ -149,7 +149,7 @@ class DatasetDocumentConfig(BaseModel):
     """Configuration for populating dataset documents."""
 
     dataset_id: str
-    base_url: str = "http://localhost:9222"
+    base_url: str = "http://localhost:9380"
     request_name: str = "Upload Documents"
     source_dir: Path
     output_yaml_path: Path
