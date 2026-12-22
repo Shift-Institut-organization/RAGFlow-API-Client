@@ -41,7 +41,7 @@ export function MessageText({ message, personas, project, color }: MessageTextPr
   )
 
   return (
-    <div className="message-body text-[14.5px] text-slate-800">
+    <div className="message-body text-[14.5px] text-foreground">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {toMarkdown(message, personas)}
       </ReactMarkdown>

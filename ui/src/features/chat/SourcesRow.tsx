@@ -20,7 +20,7 @@ export function SourcesRow({ references, project, color }: SourcesRowProps) {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">{t.sources}</span>
+      <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{t.sources}</span>
       {documents.map(({ document, pages }) => (
         <a
           key={document}
@@ -28,11 +28,11 @@ export function SourcesRow({ references, project, color }: SourcesRowProps) {
           target="_blank"
           rel="noreferrer"
           title={document}
-          className="inline-flex max-w-xs items-center gap-1.5 rounded-md border bg-white px-2 py-0.5 text-xs text-slate-600 no-underline! transition-colors hover:border-slate-300 hover:bg-slate-50"
+          className="inline-flex max-w-xs items-center gap-1.5 rounded-md border bg-card px-2 py-0.5 text-xs text-muted-foreground no-underline! transition-colors hover:border-ring/60 hover:bg-muted/60"
         >
           <FileText className="size-3.5 shrink-0" style={{ color: color.fg }} />
           <span className="truncate">{documentTitle(document)}</span>
-          {pages.length > 0 && <span className="shrink-0 text-slate-400">· {formatPages(pages, t)}</span>}
+          {pages.length > 0 && <span className="shrink-0 text-muted-foreground">· {formatPages(pages, t)}</span>}
         </a>
       ))}
     </div>

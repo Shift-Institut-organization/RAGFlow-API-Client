@@ -52,7 +52,10 @@ describe("message text", () => {
         at("2", "10:01", { ...sandra, content: "Yes [ID:0][ID:4].", references }),
       ]),
     )
-    expect(screen.getByText("@Sandra Keller")).toHaveStyle({ color: personas[0].color.fg })
+    expect(screen.getByText("@Sandra Keller")).toHaveAttribute(
+      "style",
+      expect.stringContaining(personas[0].color.fg),
+    )
     expect(screen.getByRole("link", { name: "1" })).toHaveAttribute("href", expect.stringContaining("report.pdf"))
     expect(screen.getByTitle("Source not available")).toHaveTextContent("5")
   })

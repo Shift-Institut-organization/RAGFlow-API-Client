@@ -80,7 +80,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
             onPick={mentionList.pick}
           />
         )}
-        <div className="rounded-xl border bg-white shadow-sm transition-shadow focus-within:border-slate-300 focus-within:shadow-md">
+        <div className="rounded-xl border bg-card shadow-sm transition-shadow focus-within:border-ring/60 focus-within:shadow-md">
           <Recipients personas={recipients} />
           <textarea
             ref={fieldRef}
@@ -95,20 +95,20 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
             onKeyDown={onKeyDown}
             onClick={(e) => mentionList.update(text, e.currentTarget.selectionStart)}
             onBlur={mentionList.close}
-            className="block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[14.5px] leading-relaxed outline-none placeholder:text-slate-400"
+            className="block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[14.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
           />
           <div className="flex items-center justify-between px-2 pb-2">
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 text-slate-500"
+              className="size-8 text-muted-foreground"
               title={t.tagParticipant}
               onClick={startMention}
             >
               <AtSign className="size-4" />
             </Button>
             <div className="flex items-center gap-3">
-              <span className="hidden items-center gap-1 text-[11px] text-slate-400 sm:flex">
+              <span className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:flex">
                 <CornerDownLeft className="size-3" /> {t.keyboardHint}
               </span>
               <Button size="sm" onClick={submit} disabled={!canSend} className="gap-1.5">

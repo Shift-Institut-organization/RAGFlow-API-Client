@@ -33,10 +33,10 @@ export function SourceCard({ label, reference, project, color }: SourceCardProps
           <FileText className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="line-clamp-2 leading-snug font-medium text-slate-900" title={reference.document}>
+          <div className="line-clamp-2 leading-snug font-medium text-foreground" title={reference.document}>
             {documentTitle(reference.document)}
           </div>
-          <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-semibold" style={{ color: color.fg }}>
               {t.source(label)}
             </span>
@@ -47,12 +47,12 @@ export function SourceCard({ label, reference, project, color }: SourceCardProps
 
       {reference.passage && <Passage text={reference.passage} color={color} />}
 
-      <div className="flex justify-end border-t bg-slate-50/70 px-4 py-2.5">
+      <div className="flex justify-end border-t bg-muted/40 px-4 py-2.5">
         <a
           href={sourceUrl(project, reference.document, firstPage)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white no-underline! hover:bg-slate-700"
+          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground no-underline! hover:bg-primary/90"
         >
           <ExternalLink className="size-3.5" />
           {firstPage ? t.openPdfAtPage(firstPage) : t.openPdf}
@@ -69,7 +69,7 @@ function Passage({ text, color }: { text: string; color: PersonaColor }) {
     <div className="px-4 py-3">
       <blockquote
         className={cn(
-          "max-h-64 overflow-y-auto border-l-2 pl-3 text-[13px] leading-relaxed text-slate-600",
+          "max-h-64 overflow-y-auto border-l-2 pl-3 text-[13px] leading-relaxed text-muted-foreground",
           !expanded && "line-clamp-4",
         )}
         style={{ borderColor: color.bg }}
@@ -79,7 +79,7 @@ function Passage({ text, color }: { text: string; color: PersonaColor }) {
       {text.length > LONG_PASSAGE && (
         <button
           onClick={() => setExpanded((e) => !e)}
-          className="mt-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="mt-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           {expanded ? t.showLess : t.showMore}
         </button>

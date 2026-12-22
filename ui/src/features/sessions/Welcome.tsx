@@ -35,11 +35,11 @@ interface HintProps {
 function Hint({ icon: Icon, title, text, children }: HintProps) {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-      <div className="flex size-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
         <Icon className="size-6" />
       </div>
-      <h2 className="mt-4 text-lg font-semibold text-slate-900">{title}</h2>
-      <p className="mt-1 max-w-sm text-sm text-slate-500">{text}</p>
+      <h2 className="mt-4 text-lg font-semibold text-foreground">{title}</h2>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>
       {children}
     </main>
   )

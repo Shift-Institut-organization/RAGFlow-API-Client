@@ -38,11 +38,11 @@ export function ExportDialog({ open, onOpenChange, project, sessionId, result }:
         </DialogHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
           {result ? (
-            <div className="message-body text-sm text-slate-700">
+            <div className="message-body text-sm text-foreground">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.markdown}</ReactMarkdown>
             </div>
           ) : (
-            <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" /> {t.collecting}
             </div>
           )}

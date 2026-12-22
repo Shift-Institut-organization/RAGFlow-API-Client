@@ -3,25 +3,22 @@ import type { Persona } from "./api"
 export interface PersonaColor {
   /** Avatar background */
   bg: string
-  /** Name / accent text, readable on white */
+  /** Name / accent text, readable on the background */
   fg: string
   /** Subtle tint for highlights */
   soft: string
 }
 
-// Distinct, desaturated-enough hues that stay readable on a light background
-const PALETTE: PersonaColor[] = [
-  { bg: "#4f46e5", fg: "#4338ca", soft: "#eef2ff" }, // indigo
-  { bg: "#059669", fg: "#047857", soft: "#ecfdf5" }, // emerald
-  { bg: "#e11d48", fg: "#be123c", soft: "#fff1f2" }, // rose
-  { bg: "#d97706", fg: "#b45309", soft: "#fffbeb" }, // amber
-  { bg: "#0284c7", fg: "#0369a1", soft: "#f0f9ff" }, // sky
-  { bg: "#9333ea", fg: "#7e22ce", soft: "#faf5ff" }, // purple
-  { bg: "#0d9488", fg: "#0f766e", soft: "#f0fdfa" }, // teal
-  { bg: "#ea580c", fg: "#c2410c", soft: "#fff7ed" }, // orange
-]
+/** The values are in index.css, for light and dark mode. */
+const color = (name: string): PersonaColor => ({
+  bg: `var(--persona-${name}-bg)`,
+  fg: `var(--persona-${name}-fg)`,
+  soft: `var(--persona-${name}-soft)`,
+})
 
-export const USER_COLOR: PersonaColor = { bg: "#334155", fg: "#0f172a", soft: "#f1f5f9" }
+const PALETTE = ["indigo", "emerald", "rose", "amber", "sky", "purple", "teal", "orange"].map(color)
+
+export const USER_COLOR = color("user")
 
 export interface PersonaView extends Persona {
   color: PersonaColor

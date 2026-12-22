@@ -124,6 +124,7 @@
 /* ----- Converser UI ------------------------------------------------------------------------- */
 
 @theme inline {
+  --color-success: var(--success);
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -137,6 +138,37 @@
   --sidebar-accent-foreground: oklch(0.99 0 0);
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.62 0.17 268);
+
+  --success: oklch(0.696 0.17 162.48);
+
+  /* Persona colors: avatar background, text, subtle tint. Used by lib/personas.ts */
+  --persona-indigo-bg: #4f46e5;
+  --persona-indigo-fg: #4338ca;
+  --persona-indigo-soft: #eef2ff;
+  --persona-emerald-bg: #059669;
+  --persona-emerald-fg: #047857;
+  --persona-emerald-soft: #ecfdf5;
+  --persona-rose-bg: #e11d48;
+  --persona-rose-fg: #be123c;
+  --persona-rose-soft: #fff1f2;
+  --persona-amber-bg: #d97706;
+  --persona-amber-fg: #b45309;
+  --persona-amber-soft: #fffbeb;
+  --persona-sky-bg: #0284c7;
+  --persona-sky-fg: #0369a1;
+  --persona-sky-soft: #f0f9ff;
+  --persona-purple-bg: #9333ea;
+  --persona-purple-fg: #7e22ce;
+  --persona-purple-soft: #faf5ff;
+  --persona-teal-bg: #0d9488;
+  --persona-teal-fg: #0f766e;
+  --persona-teal-soft: #f0fdfa;
+  --persona-orange-bg: #ea580c;
+  --persona-orange-fg: #c2410c;
+  --persona-orange-soft: #fff7ed;
+  --persona-user-bg: #334155;
+  --persona-user-fg: #0f172a;
+  --persona-user-soft: #f1f5f9;
 }
 
 html,

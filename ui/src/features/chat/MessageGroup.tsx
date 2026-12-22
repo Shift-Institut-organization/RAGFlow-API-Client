@@ -43,7 +43,7 @@ export function MessageGroup({ group, personas, project }: MessageGroupProps) {
 
 function Row({ aside, className, children }: { aside: ReactNode; className: string; children: ReactNode }) {
   return (
-    <div className={cn("group relative -mx-3 flex gap-3 rounded-lg px-3 hover:bg-slate-50", className)}>
+    <div className={cn("group relative -mx-3 flex gap-3 rounded-lg px-3 hover:bg-muted/60", className)}>
       <div className="w-9 shrink-0">{aside}</div>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -72,7 +72,10 @@ function AuthorAvatar({ message, persona }: AuthorProps) {
     return <PersonaAvatar initials={persona?.initials ?? "?"} color={persona?.color ?? USER_COLOR} />
   }
   return (
-    <div className="flex size-9 items-center justify-center rounded-lg bg-slate-700 text-white">
+    <div
+      className="flex size-9 items-center justify-center rounded-lg text-white"
+      style={{ backgroundColor: USER_COLOR.bg }}
+    >
       <User className="size-4.5" />
     </div>
   )
@@ -90,10 +93,10 @@ function AuthorLine({ message, persona }: AuthorProps) {
       >
         {name}
       </span>
-      {persona?.role && <span className="min-w-0 truncate text-xs text-slate-400">{persona.role}</span>}
+      {persona?.role && <span className="min-w-0 truncate text-xs text-muted-foreground">{persona.role}</span>}
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
             {formatTime(message.timestamp, locale)}
           </span>
         </TooltipTrigger>
@@ -106,7 +109,7 @@ function AuthorLine({ message, persona }: AuthorProps) {
 function HoverTime({ timestamp }: { timestamp: string }) {
   const locale = useLocale()
   return (
-    <span className="hidden pt-1 text-right text-[10px] text-slate-400 tabular-nums group-hover:block">
+    <span className="hidden pt-1 text-right text-[10px] text-muted-foreground tabular-nums group-hover:block">
       {formatTime(timestamp, locale)}
     </span>
   )

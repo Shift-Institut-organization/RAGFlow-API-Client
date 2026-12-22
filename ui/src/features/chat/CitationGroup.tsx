@@ -40,7 +40,7 @@ function CitationChip({ id, reference, project, color }: ChipProps) {
 
   if (!reference) {
     return (
-      <span className={cn(CHIP_CLASS, "cursor-default bg-slate-100 text-slate-400")} title={t.sourceNotAvailable}>
+      <span className={cn(CHIP_CLASS, "cursor-default bg-muted text-muted-foreground")} title={t.sourceNotAvailable}>
         {label}
       </span>
     )

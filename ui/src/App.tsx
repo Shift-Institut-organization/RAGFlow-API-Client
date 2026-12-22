@@ -28,7 +28,7 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex h-full bg-white">
+      <div className="flex h-full bg-background">
         <Sidebar headerAction={<SettingsDialog />}>
           <ProjectList projects={projects ?? []} activeProject={project} onSelect={selectProject} />
           {project && (

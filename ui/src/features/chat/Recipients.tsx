@@ -9,12 +9,12 @@ import { useTexts } from "@/lib/settings"
 export function Recipients({ personas }: { personas: PersonaView[] }) {
   const t = useTexts(chatTexts)
   return (
-    <div className="flex items-center gap-1.5 border-b border-slate-100 px-3.5 py-2 text-xs text-slate-500">
+    <div className="flex items-center gap-1.5 border-b px-3.5 py-2 text-xs text-muted-foreground">
       <ArrowRight className="size-3.5" />
       <span>{personas.length > 1 ? t.repliesInOrder : t.replying}</span>
       {personas.map((p, index) => (
         <span key={p.key} className="flex items-center gap-1.5">
-          {index > 0 && <span className="text-slate-300">→</span>}
+          {index > 0 && <span className="text-muted-foreground/60">→</span>}
           <span
             className="flex items-center gap-1.5 rounded-md py-0.5 pr-2 pl-0.5 font-medium"
             style={{ backgroundColor: p.color.soft, color: p.color.fg }}

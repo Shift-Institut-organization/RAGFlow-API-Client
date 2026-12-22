@@ -26,7 +26,7 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
 
   if (state.status === "loading") {
     return (
-      <div className="flex flex-1 items-center justify-center text-slate-400">
+      <div className="flex flex-1 items-center justify-center text-muted-foreground">
         <Loader2 className="size-5 animate-spin" />
       </div>
     )

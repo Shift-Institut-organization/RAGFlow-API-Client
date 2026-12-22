@@ -16,8 +16,8 @@ export function ChatHeader({ project, title, personas, children }: ChatHeaderPro
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b px-6">
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-medium tracking-wide text-slate-400">{project}</div>
-        <h1 className="truncate text-[15px] font-semibold text-slate-900">{title}</h1>
+        <div className="text-[11px] font-medium tracking-wide text-muted-foreground">{project}</div>
+        <h1 className="truncate text-[15px] font-semibold text-foreground">{title}</h1>
       </div>
       <PersonaStack personas={personas} />
       {children}
@@ -33,7 +33,7 @@ function PersonaStack({ personas }: { personas: PersonaView[] }) {
         <PersonaAvatar key={p.key} initials={p.initials} color={p.color} size="sm" ring />
       ))}
       {hidden > 0 && (
-        <div className="flex size-7 items-center justify-center rounded-lg bg-slate-100 text-[11px] font-medium text-slate-600 ring-2 ring-background">
+        <div className="flex size-7 items-center justify-center rounded-lg bg-muted text-[11px] font-medium text-muted-foreground ring-2 ring-background">
           +{hidden}
         </div>
       )}
