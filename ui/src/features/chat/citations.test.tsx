@@ -1,7 +1,9 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { CitationGroup, documentTitle, formatPages, SourcesRow } from "@/features/chat/Citations"
+import { CitationGroup } from "@/features/chat/CitationGroup"
+import { documentTitle, formatPages } from "@/features/chat/citations"
+import { SourcesRow } from "@/features/chat/SourcesRow"
 import { chatTexts } from "@/features/chat/texts"
 import type { Reference } from "@/lib/api"
 import { USER_COLOR } from "@/lib/personas"
