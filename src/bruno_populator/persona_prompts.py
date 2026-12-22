@@ -1,5 +1,6 @@
 """System prompts of a project's personas: one Markdown file each in data/<project>/prompts."""
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,13 @@ def save_persona_prompts(data_dir: Path, metadata: dict[str, Any], prompts: dict
         logger.info(f"Removed the prompt '{outdated.name}': this persona is no longer part of the project.")
     for key in LEGACY_METADATA_KEYS:
         metadata.pop(key, None)
+
+
+def prompt_field(prompt: str, field: str) -> str | None:
+    """Return the value of a '- FIELD: value' line, or None if it is missing, empty or still a '[PLACEHOLDER]'."""
+    match = re.search(rf"^[ \t]*-[ \t]*{re.escape(field)}:[ \t]*(.+)$", prompt, flags=re.MULTILINE)
+    value = match.group(1).strip() if match else ""
+    return value if value and not value.startswith("[") else None
 
 
 def has_prompt_files(data_dir: Path) -> bool:

@@ -10,6 +10,8 @@ export interface Project {
 export interface Persona {
   key: string
   name: string
+  /** As written in the prompt, e.g. "52", "~45 Jahre" or "38 & 36". Empty if unknown. */
+  age: string
   role: string
 }
 

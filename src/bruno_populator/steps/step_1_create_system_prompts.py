@@ -4,7 +4,7 @@ from typing import Any
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
-from bruno_populator.persona_prompts import has_prompt_files, save_persona_prompts
+from bruno_populator.persona_prompts import has_prompt_files, prompt_field, save_persona_prompts
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.yml_injector import (
@@ -224,6 +224,12 @@ class CreateSystemPromptsStep(BaseCollectionStep):
                 if not any(h in prompt_text for h in headers):
                     raise BrunoPopulatorError(
                         f"Generated prompt for persona '{persona_name}' is missing required blueprint section '{headers[0]}'."
+                    )
+            # Shown in the UI
+            for field in ("ALTER", "PROJEKT-ROLLE"):
+                if not prompt_field(prompt_text, field):
+                    raise BrunoPopulatorError(
+                        f"Generated prompt for persona '{persona_name}' has no value for '{field}'."
                     )
 
     def set_context(

@@ -1,3 +1,6 @@
+/** "~45 Jahre" already says it, "52" and "38 & 36" don't. */
+const hasUnit = (age: string) => /[a-z]/i.test(age)
+
 const en = {
   you: "You",
   assistant: "Assistant",
@@ -24,6 +27,7 @@ const en = {
   participants: (count: number) => `Participants · ${count}`,
   participantsHint: "The selected persona answers your next message.",
   active: "SELECTED",
+  age: (age: string) => (hasUnit(age) ? age : `${age} years old`),
 
   source: (label: number) => `Source ${label}`,
   sources: "Sources",
@@ -63,6 +67,7 @@ const de: typeof en = {
   participants: (count) => `Teilnehmende · ${count}`,
   participantsHint: "Die ausgewählte Persona beantwortet Ihre nächste Nachricht.",
   active: "AUSGEWÄHLT",
+  age: (age) => (hasUnit(age) ? age : `${age} Jahre`),
 
   source: (label) => `Quelle ${label}`,
   sources: "Quellen",

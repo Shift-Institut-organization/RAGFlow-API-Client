@@ -6,7 +6,7 @@ from typing import Any
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
-from bruno_populator.persona_prompts import load_persona_prompts
+from bruno_populator.persona_prompts import load_persona_prompts, prompt_field
 from bruno_populator.pipeline.context import PipelineContext
 
 logger = get_logger("bruno_converser.session")
@@ -17,24 +17,20 @@ def clean_persona_name(key: str) -> str:
     return key.replace("persona_", "").replace("_", "-")
 
 
-def _prompt_field(prompt: str, field: str) -> str | None:
-    """Extract a '- FIELD: value' line from a generated persona system prompt."""
-    match = re.search(rf"^\s*-\s*{re.escape(field)}:\s*(.+)$", prompt, flags=re.MULTILINE)
-    return match.group(1).strip() if match else None
-
-
 def describe_persona(key: str, prompt: str | None) -> dict[str, str]:
-    """Build display info (name, role) for a persona from its generated system prompt."""
+    """Build display info (name, age, role) for a persona from its generated system prompt."""
     name = None
+    age = ""
     role = ""
     if prompt:
-        name = _prompt_field(prompt, "NAME")
+        name = prompt_field(prompt, "NAME")
         # Placeholder names like '[NAME EINER PERSON ...]' fall back to the prompt heading
-        if not name or name.startswith("["):
+        if not name:
             heading = re.search(r"^#\s*System-Prompt f\w+r Persona:\s*(.+)$", prompt, flags=re.MULTILINE)
             name = heading.group(1).strip() if heading else None
-        role = _prompt_field(prompt, "PROJEKT-ROLLE") or ""
-    return {"key": key, "name": name or clean_persona_name(key), "role": role}
+        age = prompt_field(prompt, "ALTER") or ""
+        role = prompt_field(prompt, "PROJEKT-ROLLE") or ""
+    return {"key": key, "name": name or clean_persona_name(key), "age": age, "role": role}
 
 
 class ConversationSession:

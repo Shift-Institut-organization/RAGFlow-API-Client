@@ -4,9 +4,10 @@ import { decoratePersonas, type PersonaView } from "@/lib/personas"
 const TIMESTAMP = "2026-01-15T10:00:00.000Z"
 
 /** "Sandra Keller" gets the key "sandra_keller". */
-export const makePersona = (name: string, role = ""): Persona => ({
+export const makePersona = (name: string, role = "", age = ""): Persona => ({
   key: name.toLowerCase().replace(/[^a-z]+/g, "_"),
   name,
+  age,
   role,
 })
 

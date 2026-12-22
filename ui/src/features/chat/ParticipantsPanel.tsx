@@ -15,7 +15,7 @@ interface Props {
 export function ParticipantsPanel({ personas, recipient, typing, onPick }: Props) {
   const t = useTexts(chatTexts)
   return (
-    <aside className="hidden w-72 shrink-0 flex-col border-l bg-muted/40 xl:flex">
+    <aside className="hidden w-80 shrink-0 flex-col border-l bg-muted/40 xl:flex">
       <div className="px-5 pt-5 pb-3">
         <div className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
           {t.participants(personas.length)}
@@ -42,18 +42,19 @@ export function ParticipantsPanel({ personas, recipient, typing, onPick }: Props
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-foreground">{p.name}</span>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-medium wrap-anywhere text-foreground">{p.name}</span>
                   {active && (
                     <span
-                      className="shrink-0 rounded px-1.5 py-px text-[10px] font-semibold"
+                      className="mt-0.5 shrink-0 rounded px-1.5 py-px text-[10px] font-semibold"
                       style={{ color: p.color.fg, backgroundColor: p.color.soft }}
                     >
                       {t.active}
                     </span>
                   )}
                 </div>
-                {p.role && <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{p.role}</div>}
+                {p.age && <div className="text-xs text-muted-foreground">{t.age(p.age)}</div>}
+                {p.role && <div className="mt-1 text-xs leading-relaxed wrap-anywhere text-muted-foreground">{p.role}</div>}
               </div>
             </button>
           )

@@ -440,6 +440,21 @@ def test_create_system_prompts_postprocess(tmp_path: Path, monkeypatch):
         step.postprocess(context, bad_result)
 
 
+@pytest.mark.parametrize("field", ["ALTER", "PROJEKT-ROLLE"])
+@pytest.mark.parametrize("value", ["", "[UNBEKANNT]"])
+def test_prompts_without_age_or_role_are_rejected(tmp_path: Path, field: str, value: str):
+    values = {"ALTER": "45", "PROJEKT-ROLLE": "Leitung", field: value}
+    answer = (
+        "# System-Prompt für Persona: Sabine\n\nDEINE IDENTITÄT:\n- NAME: Sabine\n"
+        f"- ALTER: {values['ALTER']}\n- CHARAKTER & SPRACHSTIL: Ruhig\n"
+        f"- PROJEKT-ROLLE: {values['PROJEKT-ROLLE']}\n- HAUPTBEDÜRFNIS: Planung\n\nder context: {{knowledge}}\n"
+    )
+    data = [{"id": "chat"}, {"id": "doc"}, {"answer": answer}]
+    result = [{"results": [{"response": {"data": {"data": d}}} for d in data]}]
+    with pytest.raises(BrunoPopulatorError, match=f"no value for '{field}'"):
+        CreateSystemPromptsStep(collection_dir=tmp_path).postprocess(PipelineContext(), result)
+
+
 def test_create_dataset_postprocess_extracts_id(tmp_path: Path, monkeypatch):
     from bruno_populator.steps.step_2_create_dataset import CreateDatasetStep
 

@@ -6,16 +6,17 @@ import { ChatView } from "@/features/chat/ChatView"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { api, type ChatEvent, type Session } from "@/lib/api"
+import { decoratePersonas } from "@/lib/personas"
 import { deferred } from "@/test/deferred"
-import { makeMessage, makePersonaViews, makeSession } from "@/test/factories"
+import { makeMessage, makePersona, makePersonaViews, makeSession } from "@/test/factories"
 
 const personas = makePersonaViews("Sandra Keller", "Martin Albrecht")
 
-function renderChat() {
+function renderChat(people = personas) {
   const onSessionChanged = vi.fn()
   render(
     <TooltipProvider>
-      <ChatView project="demo" sessionId="session-1" personas={personas} onSessionChanged={onSessionChanged} exportButton={() => null} />
+      <ChatView project="demo" sessionId="session-1" personas={people} onSessionChanged={onSessionChanged} exportButton={() => null} />
       <Toaster />
     </TooltipProvider>,
   )
@@ -131,5 +132,18 @@ describe("ChatView", () => {
 
     await user.keyboard("Agree?{Enter}")
     expect(send).toHaveBeenCalledExactlyOnceWith("demo", "session-1", "Agree?", "martin_albrecht", expect.any(Function))
+  })
+
+  it("shows age and role of the personas", async () => {
+    vi.spyOn(api, "session").mockResolvedValue(makeSession({ messages: [makeMessage()] }))
+    const ages = ["52", "38 & 36", "~45 Jahre", ""]
+    const people = decoratePersonas(ages.map((age, i) => makePersona(`Person ${"ABCD"[i]}`, `Role ${i}`, age)))
+    renderChat(people)
+    await screen.findByRole("textbox")
+    const cards = people.map((p) => screen.getByRole("button", { name: new RegExp(p.name) }).textContent)
+    expect(cards[0]).toContain("52 years oldRole 0")
+    expect(cards[1]).toContain("38 & 36 years old")
+    expect(cards[2]).toContain("~45 JahreRole 2")
+    expect(cards[3]).not.toContain("years")
   })
 })

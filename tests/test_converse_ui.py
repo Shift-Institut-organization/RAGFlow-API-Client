@@ -12,9 +12,7 @@ from converse_ui.app import create_app
 from converse_ui.service import ChatService, strip_mentions
 from converse_ui.store import ProjectStore, describe_persona
 
-PROMPT_THOMAS = (
-    "# System-Prompt für Persona: Dr. Thomas Weber\n\n- NAME: Dr. Thomas Weber\n- PROJEKT-ROLLE: Leiter ÖPNV\n"
-)
+PROMPT_THOMAS = "# System-Prompt für Persona: Dr. Thomas Weber\n\n- NAME: Dr. Thomas Weber\n- ALTER: 52\n- PROJEKT-ROLLE: Leiter ÖPNV\n"
 PROMPT_SENIOR = (
     "# System-Prompt für Persona: Senior:in (~65 Jahre)\n\n- NAME: [NAME EINER PERSON]\n- PROJEKT-ROLLE: Bürger:in\n"
 )
@@ -64,6 +62,7 @@ def test_describe_persona_uses_name_and_falls_back_to_heading():
     assert describe_persona("persona_dr_thomas_weber", PROMPT_THOMAS) == {
         "key": "persona_dr_thomas_weber",
         "name": "Dr. Thomas Weber",
+        "age": "52",
         "role": "Leiter ÖPNV",
     }
     assert describe_persona("persona_senior", PROMPT_SENIOR)["name"] == "Senior:in (~65 Jahre)"
