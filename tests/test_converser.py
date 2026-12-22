@@ -52,8 +52,8 @@ def test_session_init_and_persona_switching(tmp_path: Path):
     ctx.set_data(
         "created_chats",
         {
-            "persona_boomer-buerger": {"chat_id": "chat-1", "session_id": "sess-1"},
-            "persona_pflegekraft": {"chat_id": "chat-2", "session_id": "sess-2"},
+            "persona_boomer-buerger": {"chat_id": "chat-1"},
+            "persona_pflegekraft": {"chat_id": "chat-2"},
         },
     )
 
@@ -61,9 +61,7 @@ def test_session_init_and_persona_switching(tmp_path: Path):
     assert session.get_available_personas() == ["persona_boomer-buerger", "persona_pflegekraft"]
     assert session.active_persona_key == "persona_boomer-buerger"
 
-    chat_id, sess_id = session.get_active_chat_credentials()
-    assert chat_id == "chat-1"
-    assert sess_id == "sess-1"
+    assert session.get_active_chat_id() == "chat-1"
 
     # Switch by clean persona name
     switched = session.set_active_persona("pflegekraft")
@@ -79,9 +77,7 @@ def test_session_init_and_persona_switching(tmp_path: Path):
     assert switched_idx_str == "persona_pflegekraft"
     assert session.active_persona_key == "persona_pflegekraft"
 
-    chat_id2, sess_id2 = session.get_active_chat_credentials()
-    assert chat_id2 == "chat-2"
-    assert sess_id2 == "sess-2"
+    assert session.get_active_chat_id() == "chat-2"
 
     # Invalid persona switch raises BrunoPopulatorError
     with pytest.raises(BrunoPopulatorError, match="Unknown persona 'nonexistent'"):
@@ -100,8 +96,8 @@ def test_session_parse_prefixed_input(tmp_path: Path):
     ctx.set_data(
         "created_chats",
         {
-            "persona_a": {"chat_id": "c1", "session_id": "s1"},
-            "persona_b": {"chat_id": "c2", "session_id": "s2"},
+            "persona_a": {"chat_id": "c1"},
+            "persona_b": {"chat_id": "c2"},
         },
     )
     session = ConversationSession(context=ctx)
@@ -130,7 +126,7 @@ def test_handle_slash_command_typo_guard(tmp_path: Path):
     ctx.set_data(
         "created_chats",
         {
-            "persona_a": {"chat_id": "c1", "session_id": "s1"},
+            "persona_a": {"chat_id": "c1"},
         },
     )
     session = ConversationSession(context=ctx)
@@ -156,8 +152,8 @@ def test_session_history_and_prefixing(tmp_path: Path):
     ctx.set_data(
         "created_chats",
         {
-            "persona_boomer-buerger": {"chat_id": "c1", "session_id": "s1"},
-            "persona_pflegekraft": {"chat_id": "c2", "session_id": "s2"},
+            "persona_boomer-buerger": {"chat_id": "c1"},
+            "persona_pflegekraft": {"chat_id": "c2"},
         },
     )
 
@@ -212,7 +208,7 @@ def test_converser_runner_send_message(mock_update_key, mock_update_url, mock_ru
     ctx.set_data(
         "created_chats",
         {
-            "persona_test": {"chat_id": "chat-100", "session_id": "sess-200"},
+            "persona_test": {"chat_id": "chat-100"},
         },
     )
     session = ConversationSession(context=ctx)
@@ -254,13 +250,13 @@ def test_converser_runner_send_message(mock_update_key, mock_update_url, mock_ru
 @patch("bruno_converser.runner.run_bruno_collection")
 @patch("bruno_converser.runner.update_yml_url")
 @patch("bruno_converser.runner.update_yml_payload_key")
-def test_converser_runner_uses_openai_endpoint_with_full_history(
+def test_converser_runner_sends_chat_id_in_body_with_full_history(
     mock_update_key, mock_update_url, mock_run_bruno, tmp_path: Path
 ):
     data_dir = tmp_path / "data"
     data_dir.mkdir()
     ctx = PipelineContext(config=AppConfig(data_dir=data_dir, base_url="http://ragflow:9380/"))
-    ctx.set_data("created_chats", {"persona_test": {"chat_id": "chat-100", "session_id": "sess-200"}})
+    ctx.set_data("created_chats", {"persona_test": {"chat_id": "chat-100"}})
     session = ConversationSession(context=ctx)
     session.history = [
         {"role": "user", "content": "Erste Frage"},
@@ -288,8 +284,9 @@ def test_converser_runner_uses_openai_endpoint_with_full_history(
 
     assert runner.send_message(session, "Zweite Frage") == "OpenAI style answer"
     mock_update_url.assert_called_once_with(
-        col_dir.resolve() / "Converse.yml", "http://ragflow:9380/api/v1/chats_openai/chat-100/chat/completions"
+        col_dir.resolve() / "Converse.yml", "http://ragflow:9380/api/v1/chat/completions"
     )
+    mock_update_key.assert_any_call(col_dir.resolve() / "Converse.yml", "chat_id", "chat-100")
     sent_messages = mock_update_key.call_args_list[-1].args[2]
     assert [m["content"] for m in sent_messages] == ["Erste Frage", "Erste Antwort", "Zweite Frage"]
 
@@ -299,8 +296,8 @@ def test_payload_labels_other_personas_with_display_names(tmp_path: Path):
     ctx.set_data(
         "created_chats",
         {
-            "persona_michael_julia_hoffmann": {"chat_id": "c1", "session_id": "s1"},
-            "persona_dipl_-ing_sabine_meier": {"chat_id": "c2", "session_id": "s2"},
+            "persona_michael_julia_hoffmann": {"chat_id": "c1"},
+            "persona_dipl_-ing_sabine_meier": {"chat_id": "c2"},
         },
     )
     ctx.set_data(

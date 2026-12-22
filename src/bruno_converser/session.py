@@ -142,12 +142,12 @@ class ConversationSession:
 
         return None, stripped
 
-    def get_active_chat_credentials(self) -> tuple[str, str]:
-        """Return (chat_id, session_id) for the active persona."""
+    def get_active_chat_id(self) -> str:
+        """Return the RAGFlow chat ID for the active persona."""
         creds = self.created_chats.get(self.active_persona_key)
-        if not creds or "chat_id" not in creds or "session_id" not in creds:
-            raise BrunoPopulatorError(f"Missing chat credentials for active persona '{self.active_persona_key}'.")
-        return creds["chat_id"], creds["session_id"]
+        if not creds or "chat_id" not in creds:
+            raise BrunoPopulatorError(f"Missing chat ID for active persona '{self.active_persona_key}'.")
+        return creds["chat_id"]
 
     def add_user_message(self, content: str) -> None:
         """Append user message to conversation history."""

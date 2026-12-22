@@ -32,7 +32,7 @@ The converser module consists of 3 distinct components:
    - Formats previous assistant responses with persona prefixes (e.g. `[Persona: Boomer-Bürger] <Response>`) so switched personas understand prior context while retaining their own system prompt persona identity.
 
 2. **Bruno Request Execution (`src/bruno_converser/runner.py`)**:
-   - `ConverserRunner` injects `chat_id`, `session_id`, and formatted `messages` payload into `bruno/RAGFlowApiClient/collections/RAGFlow converse/Converse.yml` using `yml_injector.py`.
+   - `ConverserRunner` injects the URL, `chat_id`, and formatted `messages` payload into `bruno/RAGFlowApiClient/collections/RAGFlow converse/Converse.yml` using `yml_injector.py`.
    - Executes `run_bruno_collection()` on `RAGFlow converse`.
    - Validates response payload via `verify_bruno_collection_results()` and extracts assistant answer string.
 
@@ -52,7 +52,7 @@ The converser module consists of 3 distinct components:
    - **DEBUG**: Turn payload saves, intermediate JSON writes, and low-level request parameters.
 
 2. **YAML & Payload Injection (`yml_injector.py`)**:
-   - Use `update_yml_payload_key(yml_path, key_path, value)` from `bruno_populator.yml_injector` to update `chat_id`, `session_id`, and `messages` in `Converse.yml`.
+   - Use `update_yml_payload_key(yml_path, key_path, value)` from `bruno_populator.yml_injector` to update `chat_id` and `messages` in `Converse.yml`. Do not send a `session_id`: the full local history is sent each turn (`pass_all_history_messages: true`, `store_history_messages: false`).
 
 3. **Strict Hard Failures (Zero Silent Failures)**:
    - If `context_state.json` is missing, `created_chats` is empty, or Bruno API execution fails, raise explicit exceptions (`BrunoPopulatorError`, `FileNotFoundError`).

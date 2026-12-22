@@ -39,7 +39,7 @@ def test_format_page_numbers_str():
 
 def test_generate_report_empty_history_raises(tmp_path: Path):
     ctx = PipelineContext(data_dir=tmp_path)
-    ctx.set_data("created_chats", {"persona_test": {"chat_id": "c1", "session_id": "s1"}})
+    ctx.set_data("created_chats", {"persona_test": {"chat_id": "c1"}})
 
     session = ConversationSession(context=ctx)
     with pytest.raises(BrunoPopulatorError, match="conversation transcript is empty"):
@@ -48,7 +48,7 @@ def test_generate_report_empty_history_raises(tmp_path: Path):
 
 def test_generate_report_successful_creation(tmp_path: Path):
     ctx = PipelineContext(data_dir=tmp_path)
-    ctx.set_data("created_chats", {"persona_pfleger": {"chat_id": "c1", "session_id": "s1"}})
+    ctx.set_data("created_chats", {"persona_pfleger": {"chat_id": "c1"}})
 
     session = ConversationSession(context=ctx)
     session.add_user_message("was ist dir wichtig als Pflegekraft?")
@@ -96,7 +96,7 @@ def test_generate_report_successful_creation(tmp_path: Path):
 
 def test_handle_slash_command_report(tmp_path: Path):
     ctx = PipelineContext(data_dir=tmp_path)
-    ctx.set_data("created_chats", {"persona_pfleger": {"chat_id": "c1", "session_id": "s1"}})
+    ctx.set_data("created_chats", {"persona_pfleger": {"chat_id": "c1"}})
 
     session = ConversationSession(context=ctx)
     session.add_user_message("Hallo")

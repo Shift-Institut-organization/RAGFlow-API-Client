@@ -14,8 +14,9 @@ http:
       {
         "question": "",
         "stream": false,
-        "session_id": "{{session_id}}",
         "chat_id": "{{chat_id}}",
+        "pass_all_history_messages": true,
+        "store_history_messages": false,
         "messages": [
           {
             "role": "user",

@@ -13,9 +13,8 @@ from bruno_populator.runner import BrunoRunConfig, run_bruno_collection
 from bruno_populator.yml_injector import update_yml_payload_key, update_yml_url
 from paths import BRUNO_DIR, OUTPUT_JSON_FILENAME
 
-# OpenAI-compatible endpoint: unlike /chats/{id}/completions (which ignores the 'messages' array and only
-# replays the history RAGFlow stored for a session_id), it answers from exactly the messages we send.
-CONVERSE_URL_TEMPLATE = "{base_url}/api/v1/chats_openai/{chat_id}/chat/completions"
+# The target chat is selected via 'chat_id' in the request body, not in the URL.
+CONVERSE_URL_TEMPLATE = "{base_url}/api/v1/chat/completions"
 
 logger = get_logger("bruno_converser.runner")
 
@@ -73,7 +72,7 @@ class ConverserRunner:
             raise ValueError("User message content cannot be empty.")
 
         session.add_user_message(user_input)
-        chat_id, _ = session.get_active_chat_credentials()
+        chat_id = session.get_active_chat_id()
         messages_payload = session.build_payload_messages()
 
         logger.info(
@@ -81,9 +80,10 @@ class ConverserRunner:
             f"(chat_id='{chat_id}', messages={len(messages_payload)})..."
         )
 
-        # Inject target chat URL and the full conversation history into Converse.yml
+        # Inject endpoint URL, target chat ID and the full conversation history into Converse.yml
         base_url = session.context.base_url.rstrip("/")
-        update_yml_url(self.converse_yml, CONVERSE_URL_TEMPLATE.format(base_url=base_url, chat_id=chat_id))
+        update_yml_url(self.converse_yml, CONVERSE_URL_TEMPLATE.format(base_url=base_url))
+        update_yml_payload_key(self.converse_yml, "chat_id", chat_id)
         update_yml_payload_key(self.converse_yml, "messages", messages_payload)
 
         # Execute Bruno collection

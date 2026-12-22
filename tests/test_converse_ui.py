@@ -44,8 +44,8 @@ def data_root(tmp_path: Path) -> Path:
             {
                 "metadata": {
                     "created_chats": {
-                        "persona_dr_thomas_weber": {"chat_id": "c1", "session_id": "s1"},
-                        "persona_senior": {"chat_id": "c2", "session_id": "s2"},
+                        "persona_dr_thomas_weber": {"chat_id": "c1"},
+                        "persona_senior": {"chat_id": "c2"},
                     },
                     "generated_persona_prompts": {
                         "persona_dr_thomas_weber": PROMPT_THOMAS,
