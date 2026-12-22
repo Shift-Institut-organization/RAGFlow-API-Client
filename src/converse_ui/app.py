@@ -64,6 +64,10 @@ def create_app(store: ProjectStore | None = None, runner: MessageSender | None =
     def get_session(project: str, session_id: str) -> dict:
         return service.get_session(project, session_id)
 
+    @app.delete("/api/projects/{project}/sessions/{session_id}", status_code=204)
+    def delete_session(project: str, session_id: str) -> None:
+        service.delete_session(project, session_id)
+
     @app.get("/api/projects/{project}/sources/{filename:path}")
     def get_source(project: str, filename: str) -> FileResponse:
         # Served inline so the browser's PDF viewer can jump to '#page=N'

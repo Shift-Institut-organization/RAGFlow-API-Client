@@ -91,6 +91,10 @@ async function post<T>(url: string): Promise<T> {
   return res.json()
 }
 
+async function remove(url: string): Promise<void> {
+  await fetchOk(url, { method: "DELETE" })
+}
+
 const projectUrl = (project: string) => `/api/projects/${encodeURIComponent(project)}`
 const sessionUrl = (project: string, id: string) => `${projectUrl(project)}/sessions/${encodeURIComponent(id)}`
 
@@ -105,6 +109,7 @@ export const api = {
     get<SessionSummary[]>(`${projectUrl(project)}/sessions`, signal),
   session: (project: string, id: string, signal?: AbortSignal) => get<Session>(sessionUrl(project, id), signal),
   createSession: (project: string) => post<Session>(`${projectUrl(project)}/sessions`),
+  deleteSession: (project: string, id: string) => remove(sessionUrl(project, id)),
   exportSession: (project: string, id: string) => post<ExportResult>(`${sessionUrl(project, id)}/export`),
   openExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/open`),
   revealExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/reveal`),

@@ -211,6 +211,38 @@ def test_sessions_never_share_history(data_root: Path):
     assert runner.calls[2][1] == [{"role": "user", "content": "Hello", "files": []}]
 
 
+def test_delete_session_removes_only_that_session(data_root: Path):
+    store = ProjectStore(data_root)
+    client = TestClient(create_app(store=store, runner=RecordingRunner()))
+    url = "/api/projects/Ready Project/sessions"
+    kept, deleted = client.post(url).json()["id"], client.post(url).json()["id"]
+    (store.session_dir("Ready Project", deleted) / "turns").mkdir()
+
+    assert client.delete(f"{url}/{deleted}").status_code == 204
+    assert [s["id"] for s in client.get(url).json()] == [kept]
+    assert not store.session_dir("Ready Project", deleted).exists()
+    assert client.delete(f"{url}/{deleted}").status_code == 400
+    assert client.delete(f"{url}/..%2F..").status_code >= 400
+    assert (data_root / "Ready Project" / "context_state.json").exists()
+
+
+def test_session_cannot_be_deleted_while_a_persona_answers(data_root: Path):
+    store = ProjectStore(data_root)
+    session = store.create_session("Ready Project")
+
+    class DeletingRunner(RecordingRunner):
+        def send_message(self, conversation: ConversationSession, user_input: str) -> str:
+            with pytest.raises(BrunoPopulatorError, match="still answering"):
+                service.delete_session("Ready Project", session["id"])
+            return super().send_message(conversation, user_input)
+
+    service = ChatService(store, runner=DeletingRunner())
+    events = list(service.send("Ready Project", session["id"], "Hi"))
+    assert [e["type"] for e in events] == ["message", "typing", "message", "done"]
+    service.delete_session("Ready Project", session["id"])
+    assert store.list_sessions("Ready Project") == []
+
+
 def test_unknown_mention_is_rejected(data_root: Path):
     store = ProjectStore(data_root)
     service = ChatService(store, runner=RecordingRunner())

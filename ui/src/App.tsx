@@ -20,9 +20,9 @@ export default function App() {
   const language = useLanguage()
   const theme = useTheme()
   const projects = useProjects()
-  const { project, sessionId, selectProject, selectSession } = useSelection(projects)
+  const { project, sessionId, selectProject, selectSession, closeSession } = useSelection(projects)
   const personas = usePersonas(project)
-  const { sessions, reload, creating, create } = useSessions(project, selectSession)
+  const { sessions, reload, creating, create, remove } = useSessions(project, selectSession, closeSession)
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -46,6 +46,7 @@ export default function App() {
                 creating={creating}
                 onSelect={(id) => selectSession(project, id)}
                 onCreate={create}
+                onDelete={remove}
               />
             )}
           </ErrorBoundary>

@@ -60,6 +60,8 @@ class ChatService:
     def __init__(self, store: ProjectStore, runner: MessageSender | None = None):
         self.store = store
         self._runner = runner
+        # Sessions in which a persona is answering. Saving the answer would bring a deleted session back.
+        self._answering: set[str] = set()
 
     @property
     def runner(self) -> MessageSender:
@@ -123,6 +125,7 @@ class ChatService:
         # send_message appends the user question itself, so it is left out of the history here
         conversation.history = self._to_history(prior_messages, tag_names)
         conversation.set_active_persona(persona_key)
+        self._answering.add(session_id)
         try:
             with _CONVERSE_LOCK:
                 answer = self.runner.send_message(conversation, content)
@@ -144,6 +147,8 @@ class ChatService:
             reply["references"] = self._cited_references(project, session_id, reply)
             self._add_message(session, reply)
             yield {"type": "message", "message": reply}
+        finally:
+            self._answering.discard(session_id)
 
         yield {"type": "done", "session": {k: v for k, v in session.items() if k != "messages"}}
 
@@ -182,6 +187,11 @@ class ChatService:
         if changed:
             self.store.save_session(session)
         return session
+
+    def delete_session(self, project: str, session_id: str) -> None:
+        if session_id in self._answering:
+            raise BrunoPopulatorError("A persona is still answering in this session. Please try again afterwards.")
+        self.store.delete_session(project, session_id)
 
     def source_path(self, project: str, filename: str) -> Path:
         """

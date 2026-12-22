@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -136,6 +137,14 @@ class ProjectStore:
         with open(tmp_file, "w", encoding="utf-8") as f:
             json.dump(session, f, indent=2, ensure_ascii=False)
         tmp_file.replace(session_dir / SESSION_FILENAME)
+
+    def delete_session(self, project: str, session_id: str) -> None:
+        """Delete a session for good, with its turn files and reports."""
+        session_dir = self.session_dir(project, session_id)
+        if not (session_dir / SESSION_FILENAME).exists():
+            raise BrunoPopulatorError(f"Session '{session_id}' not found in project '{project}'.")
+        shutil.rmtree(session_dir)
+        logger.info(f"Deleted UI session '{session_id}' in project '{project}'.")
 
     def list_sessions(self, project: str) -> list[dict[str, Any]]:
         """List session summaries (without messages), most recently updated first."""

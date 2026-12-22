@@ -76,4 +76,34 @@ describe("App", () => {
     await act(async () => lateAlpha.reject(new Error("Backend not reachable")))
     expect(screen.queryByText("Could not load sessions")).not.toBeInTheDocument()
   })
+
+  it("deletes a session after asking, and closes it", async () => {
+    window.location.hash = "#/alpha/alpha-1"
+    const deleteSession = vi.spyOn(api, "deleteSession").mockResolvedValue()
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole("button", { name: 'Options for "Session of alpha"' }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete session" }))
+    await user.click(await screen.findByRole("button", { name: "Cancel" }))
+    expect(deleteSession).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: 'Options for "Session of alpha"' }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete session" }))
+    vi.spyOn(api, "sessions").mockResolvedValue([])
+    await user.click(await screen.findByRole("button", { name: "Delete session" }))
+    expect(deleteSession).toHaveBeenCalledExactlyOnceWith("alpha", "alpha-1")
+    expect(await screen.findByText("No sessions yet.")).toBeInTheDocument()
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+  })
+
+  it("says why a session can't be deleted", async () => {
+    vi.spyOn(api, "deleteSession").mockRejectedValue(new Error("A persona is still answering"))
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole("button", { name: 'Options for "Session of alpha"' }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete session" }))
+    await user.click(await screen.findByRole("button", { name: "Delete session" }))
+    expect(await screen.findByText("A persona is still answering")).toBeInTheDocument()
+    expect(screen.getByText("Session of alpha")).toBeInTheDocument()
+  })
 })

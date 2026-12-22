@@ -6,6 +6,8 @@ import type { Project } from "@/lib/api"
 interface SelectionControls extends Selection {
   selectProject: (project: string) => void
   selectSession: (project: string, sessionId: string) => void
+  /** Closes the session if it is the open one. */
+  closeSession: (sessionId: string) => void
 }
 
 /** The open project and session. They live in the URL hash, so a reload keeps your place. */
@@ -25,5 +27,7 @@ export function useSelection(projects: Project[] | null): SelectionControls {
       if (name !== project) setRequested({ project: name, sessionId: null })
     },
     selectSession: (name, id) => setRequested({ project: name, sessionId: id }),
+    closeSession: (id) =>
+      setRequested((current) => (current.sessionId === id ? { ...current, sessionId: null } : current)),
   }
 }
