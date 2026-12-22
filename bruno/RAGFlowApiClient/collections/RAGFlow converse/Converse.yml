@@ -4,7 +4,7 @@ info:
   seq: 1
 http:
   method: POST
-  url: http://localhost:9380/api/v1/chats_openai/e81399b4deb611f1a817217cb0c571a0/chat/completions
+  url: http://localhost:9380/api/v1/chat/completions
   headers:
     - name: Content-Type
       value: application/json
@@ -14,7 +14,15 @@ http:
       {
         "question": "",
         "stream": false,
-        "session_id": "{{session_id}}"
+        "session_id": "{{session_id}}",
+        "chat_id": "{{chat_id}}",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Answer with only one word, hello",
+            "files": []
+          }
+        ]
       }
   auth: inherit
 settings:
