@@ -20,6 +20,11 @@ describe("toMarkdown", () => {
   })
 })
 
+it("links the longer of two names that start the same", () => {
+  const similar = makePersonaViews("Anna", "Anna Meier")
+  expect(toMarkdown(makeMessage({ content: "@Anna Meier" }), similar)).toBe("[@Anna Meier](#mention-anna_meier)")
+})
+
 describe("parseLink", () => {
   it.each([
     ["#cite-0,12", { type: "citations", ids: [0, 12] }],

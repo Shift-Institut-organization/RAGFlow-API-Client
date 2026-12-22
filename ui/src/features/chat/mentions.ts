@@ -15,19 +15,37 @@ export interface TextEdit {
 const tag = (persona: PersonaView) => `@${persona.name}`
 const needsSpaceAfter = (text: string) => text.length > 0 && !/\s$/.test(text)
 
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Replaces every tag in the text. */
+export function replaceMentions(
+  text: string,
+  personas: PersonaView[],
+  replacement: (persona: PersonaView) => string,
+): string {
+  if (personas.length === 0) return text
+  // Longest names first, so "@Anna Meier" is not read as "@Anna"
+  const byLength = [...personas].sort((a, b) => b.name.length - a.name.length)
+  const pattern = new RegExp(byLength.map((p) => escapeRegExp(tag(p))).join("|"), "g")
+  return text.replace(pattern, (match) => {
+    const persona = byLength.find((p) => tag(p) === match)
+    return persona ? replacement(persona) : match
+  })
+}
+
 /** Personas tagged with "@Name" in the text, in order of first appearance. */
 export function extractMentions(text: string, personas: PersonaView[]): string[] {
-  return personas
-    .map((p) => ({ key: p.key, position: text.indexOf(tag(p)) }))
-    .filter((mention) => mention.position >= 0)
-    .sort((a, b) => a.position - b.position)
-    .map((mention) => mention.key)
+  const keys = new Set<string>()
+  replaceMentions(text, personas, (p) => {
+    keys.add(p.key)
+    return ""
+  })
+  return [...keys]
 }
 
 /** Tags are removed before the text reaches a persona, so a message with only tags has nothing to send. */
 export function hasTextBesidesMentions(text: string, personas: PersonaView[]): boolean {
-  const rest = personas.reduce((result, p) => result.split(tag(p)).join(""), text)
-  return /[^\s,;:]/.test(rest)
+  return /[^\s,;:]/.test(replaceMentions(text, personas, () => ""))
 }
 
 /** The tag the caret is in, or null. */
@@ -51,9 +69,14 @@ export function suggestPersonas(query: string, text: string, personas: PersonaVi
 }
 
 /** Replaces the text from `start` to `end` with a tag. Each persona can be tagged only once. */
-export function insertMention(text: string, start: number, end: number, persona: PersonaView): TextEdit {
+export function insertMention(
+  text: string,
+  { start, end }: { start: number; end: number },
+  persona: PersonaView,
+  personas: PersonaView[],
+): TextEdit {
   const before = text.slice(0, start)
-  const alreadyTagged = text.includes(tag(persona))
+  const alreadyTagged = extractMentions(text, personas).includes(persona.key)
   const insert = alreadyTagged ? "" : `${needsSpaceAfter(before) ? " " : ""}${tag(persona)} `
   return { text: before + insert + text.slice(end), caret: before.length + insert.length }
 }

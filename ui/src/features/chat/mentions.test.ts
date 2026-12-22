@@ -21,6 +21,12 @@ describe("extractMentions", () => {
     ])
   })
 
+  it("does not mix up names that start the same", () => {
+    const similar = makePersonaViews("Anna", "Anna Meier")
+    expect(extractMentions("@Anna Meier why?", similar)).toEqual(["anna_meier"])
+    expect(extractMentions("@Anna Meier and @Anna", similar)).toEqual(["anna_meier", "anna"])
+  })
+
   it("ignores names without @", () => {
     expect(extractMentions("What did Sandra Keller say?", personas)).toEqual([])
   })
@@ -66,15 +72,15 @@ describe("suggestPersonas", () => {
 
 describe("insertMention", () => {
   it("replaces what was typed of the tag", () => {
-    expect(insertMention("Hi @san, ok?", 3, 7, sandra)).toEqual({ text: "Hi @Sandra Keller , ok?", caret: 18 })
+    expect(insertMention("Hi @san, ok?", { start: 3, end: 7 }, sandra, personas)).toEqual({ text: "Hi @Sandra Keller , ok?", caret: 18 })
   })
 
   it("adds a space before the tag if needed", () => {
-    expect(insertMention("Hi", 2, 2, sandra)).toEqual({ text: "Hi @Sandra Keller ", caret: 18 })
+    expect(insertMention("Hi", { start: 2, end: 2 }, sandra, personas)).toEqual({ text: "Hi @Sandra Keller ", caret: 18 })
   })
 
   it("does not tag a persona twice", () => {
-    expect(insertMention("@Sandra Keller ", 15, 15, sandra)).toEqual({ text: "@Sandra Keller ", caret: 15 })
+    expect(insertMention("@Sandra Keller ", { start: 15, end: 15 }, sandra, personas)).toEqual({ text: "@Sandra Keller ", caret: 15 })
   })
 })
 

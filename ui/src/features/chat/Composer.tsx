@@ -29,7 +29,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
   const t = useTexts(chatTexts)
   const { ref: fieldRef, text, setText, edit } = useComposerText()
   const mentionList = useMentionSuggestions(text, personas, (persona, { start, query }) =>
-    edit((current) => insertMention(current, start, start + 1 + query.length, persona)),
+    edit((current) => insertMention(current, { start, end: start + 1 + query.length }, persona, personas)),
   )
 
   const mentions = extractMentions(text, personas)
@@ -40,7 +40,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
 
   useImperativeHandle(ref, () => ({
     insertMention: (persona) => {
-      edit((current, caret) => insertMention(current, caret, caret, persona))
+      edit((current, caret) => insertMention(current, { start: caret, end: caret }, persona, personas))
       mentionList.close()
     },
   }))

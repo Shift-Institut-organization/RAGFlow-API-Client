@@ -1,10 +1,9 @@
+import { replaceMentions } from "@/features/chat/mentions"
 import type { ChatMessage } from "@/lib/api"
 import type { PersonaView } from "@/lib/personas"
 
 const CITATION_PREFIX = "#cite-"
 const MENTION_PREFIX = "#mention-"
-
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /** Adjacent citations like "[ID:0][ID:1]" become one link "#cite-0,1". */
 function linkCitations(text: string): string {
@@ -14,22 +13,11 @@ function linkCitations(text: string): string {
   })
 }
 
-/** "@Name" becomes a link "#mention-<key>". */
-function linkMentions(text: string, personas: PersonaView[]): string {
-  // Longest names first so "@Sabine Meier" wins over a shorter overlapping name
-  return [...personas]
-    .sort((a, b) => b.name.length - a.name.length)
-    .reduce(
-      (result, p) =>
-        result.replace(new RegExp(`@${escapeRegExp(p.name)}`, "g"), `[@${p.name}](${MENTION_PREFIX}${p.key})`),
-      text,
-    )
-}
-
 /** Markdown of a message, with tags and citations as special links that `parseLink` recognizes. */
 export function toMarkdown(message: ChatMessage, personas: PersonaView[]): string {
   const text = linkCitations(message.content)
-  return message.role === "user" ? linkMentions(text, personas) : text
+  if (message.role !== "user") return text
+  return replaceMentions(text, personas, (p) => `[@${p.name}](${MENTION_PREFIX}${p.key})`)
 }
 
 export type MessageLink =
