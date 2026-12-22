@@ -1,0 +1,29 @@
+# Opens pull requests with updates. "Frontend checks" tests each of them.
+# GitHub reads this file from the default branch (main).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /ui
+    target-branch: development
+    schedule:
+      interval: monthly
+    # Broken or malicious releases are usually noticed within days
+    cooldown:
+      default-days: 7
+    # Small updates together in one pull request, new major versions one by one
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint does not support newer versions yet (needs < 6.1)
+      - dependency-name: typescript
+        versions: [">=6.1"]
+      # Stays at the Node version of the server
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: monthly

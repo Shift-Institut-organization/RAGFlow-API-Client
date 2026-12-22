@@ -30,15 +30,14 @@ src/
     sessions/       projects and session list
     export/         conversation report
     settings/       settings dialog
-  components/       used by two or more features (e.g. PersonaAvatar)
+  components/       used by two or more features (e.g. ErrorBoundary)
   components/ui/    shadcn components
   lib/              api.ts and helpers without React
 ```
 
 - Keep code next to the code that changes with it. Move it to `components/` or `lib/` only when a second feature really uses it.
-- Features don't import from each other. `App.tsx` connects them through props and callbacks.
+- Features don't import from each other. `App.tsx` connects them through props and callbacks, e.g. `exportButton` of `ChatView`.
 - Import files directly. No `index.ts` files that only re-export.
-- The current code is still flat in `components/`. Move files when you work on them, not all at once.
 
 ## 2. Components
 
@@ -50,7 +49,7 @@ src/
 - No wrapper components that only pass props through.
 
 ```tsx
-// Before (MessageList.tsx): 60 lines of JSX and logic inside messages.map()
+// Before: 60 lines of JSX and logic inside messages.map()
 {messages.map((msg, idx) => {
   const prev = messages[idx - 1]
   const newDay = !prev || dayKey(prev.timestamp) !== dayKey(msg.timestamp)
@@ -105,8 +104,9 @@ switch (event.type) {
 ## 5. Backend
 
 - All requests go through `lib/api.ts`. No `fetch` in components or hooks.
-- One place turns a failed response into an `Error` with a readable message. (`request` and `sendMessage` currently do this twice; share it.)
+- One place turns a failed response into an `Error` with a readable message. That is `fetchOk` in `lib/api.ts`.
 - Build URLs with `encodeURIComponent`, as `api.ts` does.
+- **Never cancel `sendMessage`.** The backend would stop, and the remaining personas would never answer.
 - **Ignore or cancel outdated requests.** When the project or session changes, an old answer must not overwrite the new one. Pass an `AbortSignal`, or use a `cancelled` flag in the cleanup.
 - Load independent data at the same time, not one after the other.
 - After a change, update the state from the response or reload it. Never leave old data on screen.
@@ -118,7 +118,7 @@ switch (event.type) {
 Every view that loads data handles **loading, error, empty and ready**. Use one status object, so impossible combinations can't happen:
 
 ```tsx
-// Before (ChatView.tsx): if loading fails, `session` stays null and the spinner never stops
+// Before: if loading fails, `session` stays null and the spinner never stops
 api.session(project, sessionId).then(setSession).catch((e: Error) => toast.error(e.message))
 if (!session) return <Spinner />
 
@@ -136,7 +136,7 @@ return <Conversation session={state.session} />
 - **Where to show an error:** where it happened. If a view can't load, show it in the view with a retry button. If an action fails (export, new session), use `toastError(message, error)` from `lib/toastError.ts`: a translated message with the original reason below. If one persona can't reply, show it in the conversation.
 - Say what failed and what to do next. Never show only a status code.
 - No empty `catch`. If ignoring an error is right, say why in a comment.
-- What the user typed must survive an error. Clear the input only after the message was accepted.
+- What the user typed must survive an error. If a message was not accepted, its text goes back into the field.
 - Put an error boundary around the chat and the sidebar, so a crash in one doesn't take down the other.
 - Disable a button while its action runs, so it can't start twice.
 
@@ -167,7 +167,6 @@ export const chatTexts = { en, de }
 - Persona names, roles, answers and error details come from the backend and are not translated.
 - The language follows the browser (`lib/language.ts`) unless the user picks one. New settings go into `lib/settings.ts` (saved in the browser, checked when read) and `features/settings/SettingsDialog.tsx`.
 - Name fixed values (`GROUP_WINDOW_MS`, `MAX_HEIGHT`) and put them at the top of the file that uses them. Move them to the feature only when shared.
-- UI language is English, sentence case, plain words. Persona names, roles and answers come from the backend and are never changed.
 
 ## 8. Final check
 
@@ -183,7 +182,16 @@ Then look at it in the browser, with canned replies and without RAGFlow:
 ```bash
 python start_ui.py --api-only --mock
 ```
-plus `npm run dev` in `ui/`. Check the changed part in both languages, an error case, and an empty session.
+plus `npm run dev` in `ui/`. Check the changed part in both languages, in light and dark mode, an error case, and an empty session.
+
+## 9. Updating packages
+
+Dependabot opens pull requests every month (`.github/dependabot.yml`), and the "Frontend checks" workflow runs lint, tests and build on each.
+
+- Merge small updates when the checks are green. For a new major version, read its release notes and look at the app too.
+- By hand: `npm outdated`, `npm update --save`, `npm audit`, then the [final check](#8-final-check).
+- Never use `--force` or `--legacy-peer-deps`. Find out which package causes the conflict.
+- TypeScript stays below 6.1 until `typescript-eslint` supports newer versions. `@types/node` stays at the Node version of the server (22).
 
 ---
 

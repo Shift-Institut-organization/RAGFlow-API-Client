@@ -41,7 +41,7 @@ Don't test: shadcn components, CSS classes, exact markup, big snapshots.
 ```ts
 import { describe, expect, it } from "vitest"
 
-import { extractMentions } from "@/components/Composer"
+import { extractMentions } from "@/features/chat/mentions"
 import { makePersonaViews } from "@/test/factories"
 
 describe("extractMentions", () => {

@@ -31,9 +31,11 @@ Use theme colors, not fixed ones. They are defined in `ui/src/index.css`.
 | `bg-slate-50`, `bg-slate-100` | `bg-muted` |
 | `border-slate-200` | `border` |
 | `text-red-800`, `border-red-200` | `text-destructive`, `border-destructive/30` |
+| `hover:bg-slate-50` | `hover:bg-muted/60` |
 
-- A new color is a variable in `index.css`, not a value in a component.
-- **Exception:** persona colors are data. They come from `lib/personas.ts` and are set with `style={{ color: persona.color.fg }}`. No other inline styles, except values calculated at runtime.
+- A new color is a variable in `index.css`, not a value in a component. It needs a value for light (`:root`) and dark (`.dark`).
+- Dark mode works through these variables, so components don't need `dark:` classes.
+- **Exception:** persona colors are data. They come from `lib/personas.ts` (values in `index.css`) and are set with `style={{ color: persona.color.fg }}`. No other inline styles, except values calculated at runtime.
 
 ## Tailwind
 
