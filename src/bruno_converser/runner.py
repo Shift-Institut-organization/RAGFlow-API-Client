@@ -24,7 +24,7 @@ class _ConverseStepHelper(BaseCollectionStep):
 
     @property
     def name(self) -> str:
-        return "RAGFlow Converse"
+        return "RAGFlow converse"
 
     @property
     def collection_dir(self) -> Path:

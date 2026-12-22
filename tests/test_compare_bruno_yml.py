@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from bruno_converser.runner import _ConverseStepHelper
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.steps import CreateChatsStep, CreateDatasetStep, CreateSystemPromptsStep, GetDefaultRerankerStep
@@ -62,3 +63,10 @@ def test_step_preprocess_execution(step_cls: type[BaseCollectionStep], tmp_path:
     elif step_cls == CreateDatasetStep:
         ds_yml = (col_copy / "Create Dataset.yml").read_text(encoding="utf-8")
         assert '"name": "data"' in ds_yml
+
+
+def test_collection_folder_names_match_exactly():
+    """Folder names must match the step names including case: Linux is case-sensitive, Windows is not."""
+    tracked_folders = {path.name for path in BRUNO_DIR.iterdir()}
+    names = {step_cls().name for step_cls in REGISTERED_STEP_CLASSES} | {_ConverseStepHelper().name}
+    assert names <= tracked_folders
