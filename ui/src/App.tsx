@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ChatView } from "@/features/chat/ChatView"
@@ -30,26 +31,31 @@ export default function App() {
     <TooltipProvider delayDuration={300}>
       <div className="flex h-full bg-background">
         <Sidebar headerAction={<SettingsDialog />}>
-          <ProjectList projects={projects ?? []} activeProject={project} onSelect={selectProject} />
-          {project && (
-            <SessionList
-              sessions={sessions}
-              activeSession={sessionId}
-              creating={creating}
-              onSelect={(id) => selectSession(project, id)}
-              onCreate={create}
-            />
-          )}
+          <ErrorBoundary>
+            <ProjectList projects={projects ?? []} activeProject={project} onSelect={selectProject} />
+            {project && (
+              <SessionList
+                sessions={sessions}
+                activeSession={sessionId}
+                creating={creating}
+                onSelect={(id) => selectSession(project, id)}
+                onCreate={create}
+              />
+            )}
+          </ErrorBoundary>
         </Sidebar>
         {project && sessionId ? (
-          <ChatView
-            key={`${project}/${sessionId}`}
-            project={project}
-            sessionId={sessionId}
-            personas={personas}
-            onSessionChanged={reload}
-            exportButton={(disabled) => <ExportButton project={project} sessionId={sessionId} disabled={disabled} />}
-          />
+          <ErrorBoundary key={`${project}/${sessionId}`}>
+            <ChatView
+              project={project}
+              sessionId={sessionId}
+              personas={personas}
+              onSessionChanged={reload}
+              exportButton={(disabled) => (
+                <ExportButton project={project} sessionId={sessionId} disabled={disabled} />
+              )}
+            />
+          </ErrorBoundary>
         ) : (
           <Welcome project={project} personaCount={personas.length} creating={creating} onCreate={create} />
         )}

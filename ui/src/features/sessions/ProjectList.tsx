@@ -18,7 +18,7 @@ export function ProjectList({ projects, activeProject, onSelect }: ProjectListPr
   return (
     <>
       <SectionLabel>{t.projects}</SectionLabel>
-      <nav className="mt-1.5 space-y-0.5 px-3">
+      <nav aria-label={t.projects} className="mt-1.5 space-y-0.5 px-3">
         {projects.map((project) =>
           project.ready ? (
             <ProjectButton
@@ -49,6 +49,7 @@ function ProjectButton({ project, active, onSelect }: ProjectButtonProps) {
   return (
     <button
       onClick={() => onSelect(project.name)}
+      aria-current={active}
       className={cn(
         ITEM_CLASS,
         active

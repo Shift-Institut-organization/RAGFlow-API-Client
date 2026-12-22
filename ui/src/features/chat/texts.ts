@@ -8,6 +8,9 @@ const en = {
   somethingWentWrong: "Something went wrong",
   couldNotReply: (name: string) => `${name} could not reply`,
   isTyping: "is typing",
+  loading: "Loading session…",
+  conversation: "Conversation",
+  message: "Message",
 
   emptyTitle: "Start the discussion",
   /** The "@" is shown highlighted between these two parts. */
@@ -47,6 +50,9 @@ const de: typeof en = {
   somethingWentWrong: "Etwas ist schiefgelaufen",
   couldNotReply: (name) => `${name} konnte nicht antworten`,
   isTyping: "schreibt",
+  loading: "Sitzung wird geladen…",
+  conversation: "Gespräch",
+  message: "Nachricht",
 
   emptyTitle: "Diskussion starten",
   emptyHintBeforeAt: "Erwähnen Sie eine oder mehrere Personas mit",

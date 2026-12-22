@@ -79,6 +79,7 @@ function Passage({ text, color }: { text: string; color: PersonaColor }) {
       {text.length > LONG_PASSAGE && (
         <button
           onClick={() => setExpanded((e) => !e)}
+          aria-expanded={expanded}
           className="mt-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           {expanded ? t.showLess : t.showMore}

@@ -29,11 +29,12 @@ export function SessionList({ sessions, activeSession, creating, onSelect, onCre
           disabled={creating}
           className="size-7 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           title={t.newSession}
+          aria-label={t.newSession}
         >
           <Plus className="size-4" />
         </Button>
       </div>
-      <div className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
+      <nav aria-label={t.sessions} className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
         {sessions.length === 0 && <p className="px-2.5 py-2 text-xs text-sidebar-foreground/50">{t.noSessions}</p>}
         {sessions.map((session) => (
           <SessionButton
@@ -43,7 +44,7 @@ export function SessionList({ sessions, activeSession, creating, onSelect, onCre
             onSelect={onSelect}
           />
         ))}
-      </div>
+      </nav>
     </>
   )
 }
@@ -60,6 +61,7 @@ function SessionButton({ session, active, onSelect }: SessionButtonProps) {
   return (
     <button
       onClick={() => onSelect(session.id)}
+      aria-current={active}
       className={cn(
         "flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors",
         active

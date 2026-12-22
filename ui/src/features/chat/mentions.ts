@@ -12,6 +12,9 @@ export interface TextEdit {
   caret: number
 }
 
+/** Id of an entry in the suggestion list, for `aria-activedescendant` of the message field. */
+export const mentionOptionId = (listId: string, index: number) => `${listId}-${index}`
+
 const tag = (persona: PersonaView) => `@${persona.name}`
 const needsSpaceAfter = (text: string) => text.length > 0 && !/\s$/.test(text)
 

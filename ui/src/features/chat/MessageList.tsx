@@ -5,10 +5,12 @@ import { DayDivider } from "@/features/chat/DayDivider"
 import { ErrorNotice } from "@/features/chat/ErrorNotice"
 import { groupMessages } from "@/features/chat/groupMessages"
 import { MessageGroup } from "@/features/chat/MessageGroup"
+import { chatTexts } from "@/features/chat/texts"
 import { TypingIndicator } from "@/features/chat/TypingIndicator"
 import { useStickToBottom } from "@/features/chat/useStickToBottom"
 import type { ChatMessage } from "@/lib/api"
 import type { PersonaView } from "@/lib/personas"
+import { useTexts } from "@/lib/settings"
 
 interface MessageListProps {
   project: string
@@ -19,11 +21,20 @@ interface MessageListProps {
 }
 
 export function MessageList({ project, messages, personas, typing, notices }: MessageListProps) {
+  const t = useTexts(chatTexts)
   const { ref, onScroll } = useStickToBottom(messages, typing, notices)
   const typingPersona = personas.find((p) => p.key === typing)
 
   return (
-    <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+    // role="log": screen readers announce new messages
+    <div
+      ref={ref}
+      onScroll={onScroll}
+      role="log"
+      aria-label={t.conversation}
+      tabIndex={0}
+      className="min-h-0 flex-1 overflow-y-auto"
+    >
       <div className="mx-auto max-w-4xl px-6 py-6">
         {groupMessages(messages).map((group) => (
           <Fragment key={group.id}>

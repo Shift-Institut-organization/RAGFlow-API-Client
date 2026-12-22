@@ -21,6 +21,13 @@ describe("Composer", () => {
     expect(field).toHaveValue("")
   })
 
+  it("keeps the focus in the field after clicking Send", async () => {
+    const { user, field } = setup()
+    await user.type(field, "Hello")
+    await user.click(screen.getByRole("button", { name: "Send" }))
+    expect(field).toHaveFocus()
+  })
+
   it("puts the text back if it was not accepted", async () => {
     const { user, field } = setup({ accepted: false })
     await user.type(field, "Hello{Enter}")
@@ -46,7 +53,11 @@ describe("Composer", () => {
 
   it("picks another suggestion with the arrow keys", async () => {
     const { user, field } = setup()
-    await user.type(field, "@{ArrowDown}{Enter}")
+    await user.type(field, "@{ArrowDown}")
+    const selected = screen.getByRole("option", { selected: true })
+    expect(selected).toHaveTextContent("Martin Albrecht")
+    expect(field).toHaveAttribute("aria-activedescendant", selected.id)
+    await user.keyboard("{Enter}")
     expect(field).toHaveValue("@Martin Albrecht ")
   })
 
@@ -75,9 +86,9 @@ describe("Composer", () => {
   it("starts a tag with the @ button", async () => {
     const { user, field } = setup()
     await user.type(field, "Hi")
-    await user.click(screen.getByTitle("Tag a participant"))
+    await user.click(screen.getByRole("button", { name: "Tag a participant" }))
     expect(field).toHaveValue("Hi @")
-    await user.click(await screen.findByRole("button", { name: /Martin Albrecht/ }))
+    await user.click(await screen.findByRole("option", { name: /Martin Albrecht/ }))
     expect(field).toHaveValue("Hi @Martin Albrecht ")
   })
 })

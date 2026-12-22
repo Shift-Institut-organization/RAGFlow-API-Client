@@ -1,9 +1,15 @@
 import { AtSign, CornerDownLeft, SendHorizontal } from "lucide-react"
-import { useImperativeHandle, type KeyboardEvent, type Ref } from "react"
+import { useId, useImperativeHandle, type KeyboardEvent, type Ref } from "react"
 
 import { Button } from "@/components/ui/button"
 import { MentionList } from "@/features/chat/MentionList"
-import { extractMentions, hasTextBesidesMentions, insertAt, insertMention } from "@/features/chat/mentions"
+import {
+  extractMentions,
+  hasTextBesidesMentions,
+  insertAt,
+  insertMention,
+  mentionOptionId,
+} from "@/features/chat/mentions"
 import { Recipients } from "@/features/chat/Recipients"
 import { chatTexts } from "@/features/chat/texts"
 import { useComposerText } from "@/features/chat/useComposerText"
@@ -32,6 +38,9 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
     edit((current) => insertMention(current, { start, end: start + 1 + query.length }, persona, personas)),
   )
 
+  const listId = useId()
+  const listOpen = mentionList.suggestions.length > 0
+
   const mentions = extractMentions(text, personas)
   const recipients = (mentions.length > 0 ? mentions : [activePersona])
     .map((key) => personas.find((p) => p.key === key))
@@ -56,6 +65,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
     if (!canSend) return
     const content = text.trim()
     setText("")
+    fieldRef.current?.focus()
     mentionList.close()
     const accepted = await onSend(content, mentions)
     if (!accepted) edit((typedSince) => putBack(content, typedSince))
@@ -72,8 +82,9 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
   return (
     <div className="shrink-0 px-6 pb-5">
       <div className="relative mx-auto max-w-4xl">
-        {mentionList.suggestions.length > 0 && (
+        {listOpen && (
           <MentionList
+            id={listId}
             personas={mentionList.suggestions}
             highlighted={mentionList.highlighted}
             onHighlight={mentionList.highlight}
@@ -88,6 +99,10 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
             rows={1}
             autoFocus
             placeholder={t.placeholder}
+            aria-label={t.message}
+            aria-autocomplete="list"
+            aria-controls={listOpen ? listId : undefined}
+            aria-activedescendant={listOpen ? mentionOptionId(listId, mentionList.highlighted) : undefined}
             onChange={(e) => {
               setText(e.target.value)
               mentionList.update(e.target.value, e.target.selectionStart)
@@ -103,6 +118,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
               size="icon"
               className="size-8 text-muted-foreground"
               title={t.tagParticipant}
+              aria-label={t.tagParticipant}
               onClick={startMention}
             >
               <AtSign className="size-4" />
