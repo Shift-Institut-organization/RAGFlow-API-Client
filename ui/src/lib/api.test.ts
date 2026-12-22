@@ -76,6 +76,15 @@ describe("other requests", () => {
   })
 })
 
+describe("cancelling", () => {
+  it("passes the signal on to the request", async () => {
+    fetchMock.mockResolvedValue(Response.json([]))
+    const { signal } = new AbortController()
+    await api.sessions("demo", signal)
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(signal)
+  })
+})
+
 describe("sourceUrl", () => {
   it("encodes names and opens the PDF at the page", () => {
     expect(sourceUrl("my project", "a b.pdf", 3)).toBe("/api/projects/my%20project/sources/a%20b.pdf#page=3")

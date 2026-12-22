@@ -1,3 +1,5 @@
+import { readNdjson } from "@/lib/ndjson"
+
 export interface Project {
   name: string
   ready: boolean
@@ -59,41 +61,57 @@ export interface ExportResult {
   markdown: string
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init)
-  if (!res.ok) {
-    let detail = `${res.status} ${res.statusText}`
-    try {
-      const body = await res.json()
-      if (body?.detail) detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)
-    } catch {
-      // keep status text
-    }
-    throw new Error(detail)
+/** The reason given by the backend, or the HTTP status if there is none. */
+async function failureReason(res: Response): Promise<string> {
+  const status = `${res.status} ${res.statusText}`
+  try {
+    const detail = (await res.json())?.detail
+    if (!detail) return status
+    return typeof detail === "string" ? detail : JSON.stringify(detail)
+  } catch {
+    // not JSON, e.g. an error page of a proxy
+    return status
   }
-  return res.json() as Promise<T>
 }
 
-const p = (project: string) => `/api/projects/${encodeURIComponent(project)}`
+async function fetchOk(url: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(url, init)
+  if (!res.ok) throw new Error(await failureReason(res))
+  return res
+}
+
+async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetchOk(url, { signal })
+  return res.json()
+}
+
+async function post<T>(url: string): Promise<T> {
+  const res = await fetchOk(url, { method: "POST" })
+  return res.json()
+}
+
+const projectUrl = (project: string) => `/api/projects/${encodeURIComponent(project)}`
+const sessionUrl = (project: string, id: string) => `${projectUrl(project)}/sessions/${encodeURIComponent(id)}`
 
 /** URL of a project's source document, opened at the given page in the browser's PDF viewer. */
 export const sourceUrl = (project: string, document: string, page?: number) =>
-  `${p(project)}/sources/${encodeURIComponent(document)}${page ? `#page=${page}` : ""}`
+  `${projectUrl(project)}/sources/${encodeURIComponent(document)}${page ? `#page=${page}` : ""}`
 
 export const api = {
-  projects: () => request<Project[]>("/api/projects"),
-  personas: (project: string) => request<Persona[]>(`${p(project)}/personas`),
-  sessions: (project: string) => request<SessionSummary[]>(`${p(project)}/sessions`),
-  createSession: (project: string) => request<Session>(`${p(project)}/sessions`, { method: "POST" }),
-  session: (project: string, id: string) => request<Session>(`${p(project)}/sessions/${id}`),
-  exportSession: (project: string, id: string) =>
-    request<ExportResult>(`${p(project)}/sessions/${id}/export`, { method: "POST" }),
-  openExport: (project: string, id: string) =>
-    request<{ path: string }>(`${p(project)}/sessions/${id}/export/open`, { method: "POST" }),
-  revealExport: (project: string, id: string) =>
-    request<{ path: string }>(`${p(project)}/sessions/${id}/export/reveal`, { method: "POST" }),
+  projects: (signal?: AbortSignal) => get<Project[]>("/api/projects", signal),
+  personas: (project: string, signal?: AbortSignal) => get<Persona[]>(`${projectUrl(project)}/personas`, signal),
+  sessions: (project: string, signal?: AbortSignal) =>
+    get<SessionSummary[]>(`${projectUrl(project)}/sessions`, signal),
+  session: (project: string, id: string, signal?: AbortSignal) => get<Session>(sessionUrl(project, id), signal),
+  createSession: (project: string) => post<Session>(`${projectUrl(project)}/sessions`),
+  exportSession: (project: string, id: string) => post<ExportResult>(`${sessionUrl(project, id)}/export`),
+  openExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/open`),
+  revealExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/reveal`),
 
-  /** Send a message and stream back conversation events (NDJSON) as personas reply. */
+  /**
+   * Sends a message and passes on the events as personas reply.
+   * Can't be cancelled on purpose: the backend would stop, and the remaining personas would never answer.
+   */
   async sendMessage(
     project: string,
     id: string,
@@ -101,32 +119,12 @@ export const api = {
     mentions: string[],
     onEvent: (event: ChatEvent) => void,
   ): Promise<void> {
-    const res = await fetch(`${p(project)}/sessions/${id}/messages`, {
+    const res = await fetchOk(`${sessionUrl(project, id)}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, mentions }),
     })
-    if (!res.ok || !res.body) {
-      let detail = `${res.status} ${res.statusText}`
-      try {
-        detail = (await res.json()).detail ?? detail
-      } catch {
-        // keep status text
-      }
-      throw new Error(detail)
-    }
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
-    let buffer = ""
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += value
-      const lines = buffer.split("\n")
-      buffer = lines.pop() ?? ""
-      for (const line of lines) {
-        if (line.trim()) onEvent(JSON.parse(line) as ChatEvent)
-      }
-    }
-    if (buffer.trim()) onEvent(JSON.parse(buffer) as ChatEvent)
+    if (!res.body) throw new Error(`${res.status} ${res.statusText}`)
+    await readNdjson(res.body, (event) => onEvent(event as ChatEvent))
   },
 }
