@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 
 from bruno_populator.exceptions import BrunoPopulatorError
+from bruno_populator.persona_prompts import load_persona_prompts, save_persona_prompts
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.pipeline.orchestrator import PipelineRunner
@@ -76,6 +77,24 @@ def test_pipeline_context_embeds_app_config(tmp_path: Path):
     assert context.base_url == "http://localhost:8080"
     assert context.requirements_path == (data_dir / "requirements.md").resolve()
     assert context.sources_dir == (data_dir / "sources").resolve()
+
+
+def test_api_key_is_never_saved_or_printed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RAGFLOW_API_KEY", "secret-key")
+    ctx = PipelineContext()
+    assert ctx.api_key == "secret-key"
+    assert "secret-key" not in ctx.save_state(tmp_path / "state.json").read_text(encoding="utf-8")
+    assert "secret-key" not in repr(ctx)
+
+
+def test_prompt_files_are_the_only_source(tmp_path: Path):
+    metadata = {"generated_persona_prompts": {"persona_a": "from the state"}, "dataset_id": "1"}
+    assert load_persona_prompts(tmp_path, metadata) == {"persona_a": "from the state"}
+
+    save_persona_prompts(tmp_path, metadata, {"persona_a": "first", "persona_b": "B"})
+    assert metadata == {"dataset_id": "1"}
+    save_persona_prompts(tmp_path, metadata, {"persona_a": "Ä"})
+    assert load_persona_prompts(tmp_path, {"generated_persona_prompts": {"persona_c": "old"}}) == {"persona_a": "Ä"}
 
 
 def test_pipeline_context_serialization(tmp_path: Path):
@@ -378,10 +397,6 @@ def test_create_system_prompts_postprocess(tmp_path: Path, monkeypatch):
     col_dir = tmp_path / "col"
     col_dir.mkdir()
 
-    # Monkeypatch GENERATED_PROMPTS_DIR to isolated test temp path
-    gen_dir = tmp_path / "generated"
-    monkeypatch.setattr("bruno_populator.steps.step_1_create_system_prompts.GENERATED_PROMPTS_DIR", gen_dir)
-
     step = CreateSystemPromptsStep(collection_dir=col_dir, prompt_path=prompt_file)
     context = PipelineContext()
 
@@ -397,15 +412,19 @@ def test_create_system_prompts_postprocess(tmp_path: Path, monkeypatch):
 
     step.postprocess(context, mock_result)
 
-    persona_prompts = context.get_data("generated_persona_prompts")
-    assert isinstance(persona_prompts, dict)
+    persona_prompts = load_persona_prompts(context.data_dir, context.metadata)
     assert len(persona_prompts) == 2
     assert "persona_guenther" in persona_prompts
     assert "persona_sabine" in persona_prompts
     assert "Du bist GÃ¼nther." in persona_prompts["persona_guenther"]
-    assert (gen_dir / "persona_guenther.md").exists()
-    assert (gen_dir / "persona_sabine.md").exists()
-    assert "Du bist GÃ¼nther." in (gen_dir / "persona_guenther.md").read_text(encoding="utf-8")
+
+    # Without a new run, prompts that were edited by hand are kept
+    guenther = context.data_dir / "prompts" / "persona_guenther.md"
+    guenther.write_text("Edited", encoding="utf-8")
+    CreateSystemPromptsStep(collection_dir=col_dir, prompt_path=prompt_file, skip_run=True).postprocess(
+        context, mock_result
+    )
+    assert guenther.read_text(encoding="utf-8") == "Edited"
 
     # Verify hard failure when answer is missing
     bad_result = [
@@ -1110,7 +1129,7 @@ http:
     ctx.set_data("rerank_id", "rerank-default-1")
 
     # Verify hard failure when persona prompts missing
-    with pytest.raises(BrunoPopulatorError, match="Missing or empty 'generated_persona_prompts'"):
+    with pytest.raises(BrunoPopulatorError, match="No persona prompts found"):
         step.get_items(ctx)
 
     ctx.set_data("generated_persona_prompts", {"persona_test": "Du bist ein Test Bot."})

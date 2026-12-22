@@ -4,6 +4,7 @@ import json
 import warnings
 from pathlib import Path
 
+from bruno_populator.persona_prompts import load_persona_prompts
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.steps import (
     CreateChatsStep,
@@ -19,13 +20,6 @@ def test_postprocess_real_output_json_reports(tmp_path: Path, monkeypatch):
     If an output JSON report is missing or invalid due to local state changes,
     the test issues a soft warning without causing a test suite failure.
     """
-    # Isolated test context with temp generated prompts directory
-    gen_prompts_dir = tmp_path / "generated_prompts"
-    monkeypatch.setattr(
-        "bruno_populator.steps.step_1_create_system_prompts.GENERATED_PROMPTS_DIR",
-        gen_prompts_dir,
-    )
-
     # Mock document polling to prevent live API network requests during testing
     monkeypatch.setattr(
         "bruno_populator.steps.step_2_create_dataset.fetch_documents_status",
@@ -45,9 +39,7 @@ def test_postprocess_real_output_json_reports(tmp_path: Path, monkeypatch):
         with open(report1_path, encoding="utf-8") as f:
             result1 = json.load(f)
         step1.postprocess(context, result1)
-        generated_prompts = context.get_data("generated_persona_prompts")
-        assert isinstance(generated_prompts, dict)
-        assert len(generated_prompts) >= 3
+        assert len(load_persona_prompts(context.data_dir, context.metadata)) >= 3
 
     # 2. Test CreateDatasetStep real report
     step2 = CreateDatasetStep()

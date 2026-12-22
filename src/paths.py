@@ -9,7 +9,6 @@ PROJECT_ROOT = SRC_DIR.parent
 # Main workspace subfolders
 BRUNO_DIR = PROJECT_ROOT / "bruno" / "RAGFlowApiClient" / "collections"
 PROMPTS_DIR = SRC_DIR / "prompts"
-GENERATED_PROMPTS_DIR = PROMPTS_DIR / "generated"
 STEPS_DIR = SRC_DIR / "bruno_populator" / "steps"
 
 # Common output filenames & dataset asset structure names

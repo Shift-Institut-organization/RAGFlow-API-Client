@@ -4,6 +4,7 @@ from typing import Any
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
+from bruno_populator.persona_prompts import has_prompt_files, save_persona_prompts
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.yml_injector import (
@@ -11,7 +12,7 @@ from bruno_populator.yml_injector import (
     update_multipart_files_in_yml,
     update_yml_payload_key,
 )
-from paths import GENERATED_PROMPTS_DIR, PROMPTS_DIR
+from paths import PROMPTS_DIR
 
 logger = get_logger("bruno_populator.steps.create_system_prompts")
 STEP_DIR = Path(__file__).resolve().parent
@@ -231,27 +232,15 @@ class CreateSystemPromptsStep(BaseCollectionStep):
         result_data: dict[str, Any] | list[Any] | None,
         item: Any | None = None,
     ) -> None:
-        """Extract generated persona prompts from Bruno JSON output report and save to src/prompts/generated."""
-        logger.debug(f"Setting context and saving generated files for '{self.name}'...")
+        """Extract generated persona prompts from Bruno JSON output report and save them in the project."""
+        if self.skip_run and has_prompt_files(context.data_dir):
+            logger.info(f"Kept the existing prompts, because '{self.name}' was not run again.")
+            return
+
         answer_text = self.extract_value_by_key_path(result_data, ANSWER_KEY_PATH)
-        parsed_prompts = parse_persona_prompts(str(answer_text))
-
-        GENERATED_PROMPTS_DIR.mkdir(parents=True, exist_ok=True)
-        prompt_map: dict[str, str] = {}
-        saved_files: list[str] = []
-
-        for persona_name, prompt_text in parsed_prompts:
-            filename = sanitize_persona_filename(persona_name)
-            key_name = Path(filename).stem
-            prompt_map[key_name] = prompt_text
-
-            file_path = GENERATED_PROMPTS_DIR / filename
-            file_path.write_text(prompt_text, encoding="utf-8")
-            saved_files.append(str(file_path))
-            logger.debug(f"Saved generated prompt for persona '{persona_name}' to {file_path}")
-
-        context.set_data("generated_persona_prompts", prompt_map)
-        context.set_data("generated_prompt_files", saved_files)
-        logger.info(
-            f"Successfully postprocessed '{self.name}': extracted {len(prompt_map)} persona prompts and saved files."
-        )
+        prompts = {
+            Path(sanitize_persona_filename(persona_name)).stem: prompt_text
+            for persona_name, prompt_text in parse_persona_prompts(str(answer_text))
+        }
+        save_persona_prompts(context.data_dir, context.metadata, prompts)
+        logger.info(f"Successfully postprocessed '{self.name}': saved {len(prompts)} persona prompts.")

@@ -103,6 +103,7 @@ Both items are required:
 `python start_ui.py` serves the group-chat UI at http://127.0.0.1:8765. The project is chosen in the sidebar (no `.env` change needed). Every folder in `data/` whose `context_state.json` contains `created_chats` can be selected.
 
 - **Sessions** are stored per project in `data/<Project>/sessions/<id>/session.json`, with the raw per-turn RAGFlow responses in `turns/`.
+- **Persona prompts** are in `data/<Project>/prompts/`, one Markdown file per persona. Older projects have them in `context_state.json`. Changing a file changes the names, ages and roles in the UI, but not the chat in RAGFlow.
 - **Choosing who answers:** one persona answers each message. Click it in the sidebar, use the @ button, or type `@` and a name. It stays selected until you choose someone else.
 - **Export** creates a Markdown report of the conversation. The number next to the button opens all reports of the session, to view, download or delete them.
 - `--mock` returns canned replies without calling RAGFlow, for UI work. `--rebuild` rebuilds the frontend.

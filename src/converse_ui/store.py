@@ -11,6 +11,7 @@ from typing import Any
 from bruno_converser.session import describe_persona
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
+from bruno_populator.persona_prompts import load_persona_prompts
 from paths import CONTEXT_STATE_FILENAME, PROJECT_ROOT
 
 logger = get_logger("converse_ui.store")
@@ -81,12 +82,12 @@ class ProjectStore:
 
     def list_personas(self, project: str) -> list[dict[str, str]]:
         """List personas that have a created RAGFlow chat, sorted like ConversationSession."""
-        metadata = _read_metadata(self.project_dir(project))
+        project_dir = self.project_dir(project)
+        metadata = _read_metadata(project_dir)
         chats = metadata.get("created_chats")
         if not isinstance(chats, dict) or not chats:
             return []
-        prompts = metadata.get("generated_persona_prompts")
-        prompts = prompts if isinstance(prompts, dict) else {}
+        prompts = load_persona_prompts(project_dir, metadata)
         return [describe_persona(key, prompts.get(key)) for key in sorted(chats.keys())]
 
     # ----- Sessions -------------------------------------------------------------------------------

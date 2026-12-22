@@ -6,6 +6,7 @@ from typing import Any
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
+from bruno_populator.persona_prompts import load_persona_prompts
 from bruno_populator.pipeline.context import PipelineContext
 
 logger = get_logger("bruno_converser.session")
@@ -56,8 +57,7 @@ class ConversationSession:
 
         self.created_chats: dict[str, dict[str, str]] = chats_data
         self.persona_keys: list[str] = sorted(list(self.created_chats.keys()))
-        prompts = self.context.get_data("generated_persona_prompts")
-        prompts = prompts if isinstance(prompts, dict) else {}
+        prompts = load_persona_prompts(self.context.data_dir, self.context.metadata)
         # Human-readable names (as shown in the UI) used to label other personas' messages for the LLM
         self.display_names: dict[str, str] = {
             key: describe_persona(key, prompts.get(key))["name"] for key in self.persona_keys

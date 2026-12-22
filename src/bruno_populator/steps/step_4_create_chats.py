@@ -5,6 +5,7 @@ from typing import Any
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
+from bruno_populator.persona_prompts import load_persona_prompts
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
 from bruno_populator.yml_injector import update_chat_yml_request, update_yml_payload_key
@@ -27,9 +28,9 @@ class CreateChatsStep(BaseCollectionStep):
 
     def get_items(self, context: PipelineContext) -> list[tuple[str, str]] | None:
         """
-        Retrieve list of (persona_key, prompt_text) tuples from context.
+        Retrieve list of (persona_key, prompt_text) tuples of the project.
 
-        Hard fails if dataset_id, rerank_id or generated_persona_prompts is missing/empty.
+        Hard fails if dataset_id, rerank_id or the persona prompts are missing.
         """
         dataset_id = context.get_data("dataset_id")
         if not dataset_id:
@@ -38,13 +39,10 @@ class CreateChatsStep(BaseCollectionStep):
         if not context.get_data("rerank_id"):
             raise BrunoPopulatorError(f"Missing required 'rerank_id' in PipelineContext for step '{self.name}'.")
 
-        prompts_dict = context.get_data("generated_persona_prompts")
-        if not prompts_dict or not isinstance(prompts_dict, dict):
-            raise BrunoPopulatorError(
-                f"Missing or empty 'generated_persona_prompts' in PipelineContext for step '{self.name}'."
-            )
+        items = list(load_persona_prompts(context.data_dir, context.metadata).items())
+        if not items:
+            raise BrunoPopulatorError(f"No persona prompts found in '{context.data_dir}' for step '{self.name}'.")
 
-        items = [(key, str(prompt_text)) for key, prompt_text in prompts_dict.items()]
         logger.debug(f"Loaded {len(items)} persona prompts for chat creation in step '{self.name}'.")
         return items
 

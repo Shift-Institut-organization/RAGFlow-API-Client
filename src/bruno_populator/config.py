@@ -18,7 +18,8 @@ class AppConfig(BaseModel):
     """Main application configuration loaded from environment or .env file."""
 
     base_url: str = "http://localhost:9380"
-    api_key: str = ""
+    # Never written to context_state.json or logs
+    api_key: str = Field(default="", exclude=True, repr=False)
     debug: bool = False
     data_dir: Path
 
