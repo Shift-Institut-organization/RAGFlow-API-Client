@@ -89,6 +89,9 @@ RAGFlowAPIClient/
    - Keep functions focused on a single responsibility (ideally under 20-30 lines).
    - Use **guard clauses** and early returns to avoid deep nesting of `if/else` statements.
 
+   - **Keep step files small: one step, one job.** When new functionality is needed, create a new step with its own Bruno collection instead of growing an existing step file.
+   - Pass results between steps through `PipelineContext` (e.g. `step_3_get_default_reranker.py` stores `rerank_id`, `step_4_create_chats.py` reads it).
+
 7. **Strict Hard Failures (Zero Silent Failures)**:
    - **NEVER allow silent failures** or swallow missing data with log warnings and silent early returns when expected resources, key paths, prompts, IDs (`datasetId`, `chatId`), or response payloads are missing.
    - If a prompt, key path, expected JSON field, dataset ID, or response output cannot be found, the step MUST **hard fail immediately** by raising a domain exception (e.g. `BrunoPopulatorError`, `FileNotFoundError`, `KeyError`, `ValueError`).

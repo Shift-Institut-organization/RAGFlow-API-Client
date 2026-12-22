@@ -91,7 +91,7 @@ Both items are required:
 | Script | What It Does | Usage |
 |---|---|---|
 | [`start_feature_extraction.py`](start_feature_extraction.py) | Extracts explicit and inferred user features from project requirements into `user_features.json`. | `python start_feature_extraction.py` |
-| [`start_persona_creation.py`](start_persona_creation.py) | Runs the 3-stage pipeline: generates persona prompts, provisions dataset & uploads/parses documents, creates chat assistants. | `python start_persona_creation.py` |
+| [`start_persona_creation.py`](start_persona_creation.py) | Runs the 4-step pipeline: generates persona prompts, provisions dataset & uploads/parses documents, looks up the default reranker, creates chat assistants. | `python start_persona_creation.py` |
 | [`start_converse.py`](start_converse.py) | Starts the interactive multi-persona terminal chat with persona switching and `/report` exports. | `python start_converse.py` |
 | [`start_bruno.py`](start_bruno.py) | Bruno utility: runs single requests or syncs/clears `.env` tokens in collection files for Bruno Desktop App testing. | `python start_bruno.py --sync-tokens`<br>`python start_bruno.py --clear-tokens` |
 | [`start_ui.py`](start_ui.py) | Starts the web chat UI (FastAPI + React) for all populated projects in `data/`. Builds `ui/dist` on first run (needs Node.js). | `python start_ui.py`<br>`python start_ui.py --mock` |

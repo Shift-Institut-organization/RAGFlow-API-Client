@@ -1067,7 +1067,7 @@ def test_pipeline_runner_item_iteration(tmp_path: Path):
 
 
 def test_create_chats_step_lifecycle(tmp_path: Path):
-    from bruno_populator.steps.step_3_create_chats import CreateChatsStep
+    from bruno_populator.steps.step_4_create_chats import CreateChatsStep
 
     col = tmp_path / "col"
     col.mkdir()
@@ -1103,6 +1103,12 @@ http:
 
     ctx.set_data("dataset_id", "dataset-xyz-789")
 
+    # Verify hard failure when rerank_id is missing
+    with pytest.raises(BrunoPopulatorError, match="Missing required 'rerank_id'"):
+        step.get_items(ctx)
+
+    ctx.set_data("rerank_id", "rerank-default-1")
+
     # Verify hard failure when persona prompts missing
     with pytest.raises(BrunoPopulatorError, match="Missing or empty 'generated_persona_prompts'"):
         step.get_items(ctx)
@@ -1115,6 +1121,7 @@ http:
     # Test preprocess with item
     step.preprocess(ctx, item=items[0])
     yml_content = (col / "Create Chat.yml").read_text(encoding="utf-8")
+    assert '"rerank_id": "rerank-default-1"' in yml_content
     assert "dataset-xyz-789" in yml_content
     assert "Du bist ein Test Bot." in yml_content
 
@@ -1136,26 +1143,41 @@ http:
                 }
             ]
         },
-        {
-            "results": [
-                {
-                    "response": {
-                        "data": {
-                            "data": {
-                                "id": "session-222",
-                                "chat_id": "chat-111",
-                            }
-                        }
-                    }
-                }
-            ]
-        },
     ]
     step.postprocess(ctx, mock_result, item=items[0])
 
     chats = ctx.get_data("created_chats")
     assert isinstance(chats, dict)
-    assert chats["persona_test"] == {"chat_id": "chat-111", "session_id": "session-222"}
+    assert chats["persona_test"] == {"chat_id": "chat-111"}
+
+    # Reports saved before the Create Session request was removed still load
+    legacy_result = [*mock_result, {"results": [{"response": {"data": {"data": {"id": "session-222"}}}}]}]
+    step.postprocess(ctx, legacy_result, item=items[0])
+    assert ctx.get_data("created_chats")["persona_test"] == {"chat_id": "chat-111"}
+
+
+def test_get_default_reranker_step(tmp_path: Path):
+    from bruno_populator.steps.step_3_get_default_reranker import GetDefaultRerankerStep
+
+    def report(models: list[dict[str, Any]] | None, code: int = 0) -> list[dict[str, Any]]:
+        data = {"models": models} if models is not None else None
+        return [{"results": [{"response": {"data": {"code": code, "data": data}}}]}]
+
+    step = GetDefaultRerankerStep(collection_dir=tmp_path / "col")
+    ctx = PipelineContext(data_dir=tmp_path)
+    chat = {"model_type": "chat", "model_id": "chat-1", "enable": True}
+    rerank = {"model_type": "rerank", "model_id": "rerank-1", "model_name": "R", "enable": True}
+
+    # No default reranker, or a disabled one, must not silently lead to chats without reranking
+    for models in ([], [chat], [chat, {**rerank, "enable": False}]):
+        with pytest.raises(BrunoPopulatorError, match="No enabled default reranker"):
+            step.postprocess(ctx, report(models))
+    with pytest.raises(BrunoPopulatorError, match="code=401"):
+        step.postprocess(ctx, report(None, code=401))
+    assert ctx.get_data("rerank_id") is None
+
+    step.postprocess(ctx, report([chat, rerank]))
+    assert ctx.get_data("rerank_id") == "rerank-1"
 
 
 def test_get_pdf_page_count_pypdf(tmp_path: Path):

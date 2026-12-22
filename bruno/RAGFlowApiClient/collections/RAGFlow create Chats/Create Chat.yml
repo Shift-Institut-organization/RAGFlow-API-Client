@@ -35,13 +35,9 @@ http:
         "llm_setting": {
           "model_type": "chat"
         },
-        "rerank_id": "27b76740c61511f1b030bf6a916f4527"
+        "rerank_id": ""
       }
   auth: inherit
-runtime:
-  scripts:
-    - type: after-response
-      code: bru.setVar("name1", res.body.data.id)
 settings:
   encodeUrl: true
   timeout: 0

@@ -16,6 +16,7 @@ from bruno_populator.steps import (  # noqa: E402, F401
     CreateChatsStep,
     CreateDatasetStep,
     CreateSystemPromptsStep,
+    GetDefaultRerankerStep,
 )
 
 context = PipelineContext()
@@ -31,6 +32,7 @@ def main() -> None:
     runner = PipelineRunner(context=context)
     runner.add_step(CreateSystemPromptsStep(skip_run=False))
     runner.add_step(CreateDatasetStep(skip_run=False, skip_parsing=False))
+    runner.add_step(GetDefaultRerankerStep(skip_run=False))
     runner.add_step(CreateChatsStep(skip_run=False))
 
     final_context = runner.run()

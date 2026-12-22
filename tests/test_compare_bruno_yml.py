@@ -7,13 +7,14 @@ import pytest
 
 from bruno_populator.pipeline.base_step import BaseCollectionStep
 from bruno_populator.pipeline.context import PipelineContext
-from bruno_populator.steps import CreateChatsStep, CreateDatasetStep, CreateSystemPromptsStep
+from bruno_populator.steps import CreateChatsStep, CreateDatasetStep, CreateSystemPromptsStep, GetDefaultRerankerStep
 from paths import BRUNO_DIR
 
 # Registry of active collection step classes for automated testing
 REGISTERED_STEP_CLASSES: list[type[BaseCollectionStep]] = [
     CreateSystemPromptsStep,
     CreateDatasetStep,
+    GetDefaultRerankerStep,
     CreateChatsStep,
 ]
 
@@ -43,6 +44,7 @@ def test_step_preprocess_execution(step_cls: type[BaseCollectionStep], tmp_path:
     step = step_cls(collection_dir=col_copy)
     context = PipelineContext(base_url="http://localhost:9380", data_dir=dummy_data)
     context.set_data("dataset_id", "test_ds_id")
+    context.set_data("rerank_id", "test_rerank_id")
     context.set_data("generated_persona_prompts", {"persona_test": "Test Prompt"})
 
     items = step.get_items(context)

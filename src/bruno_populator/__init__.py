@@ -17,6 +17,7 @@ from bruno_populator.steps import (
     CreateChatsStep,
     CreateDatasetStep,
     CreateSystemPromptsStep,
+    GetDefaultRerankerStep,
 )
 
 __all__ = [
@@ -35,5 +36,6 @@ __all__ = [
     "PipelineRunner",
     "CreateSystemPromptsStep",
     "CreateDatasetStep",
+    "GetDefaultRerankerStep",
     "CreateChatsStep",
 ]

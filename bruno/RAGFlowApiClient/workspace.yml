@@ -8,6 +8,8 @@ collections:
     path: "collections/RAGFlow create System prompts"
   - name: "RAGFlow Create Dataset"
     path: "collections/RAGFlow Create Dataset"
+  - name: "RAGFlow Get Default Reranker"
+    path: "collections/RAGFlow Get Default Reranker"
   - name: "RAGFlow Create Chats"
     path: "collections/RAGFlow Create Chats"
   - name: "RAGFlow single calls"
