@@ -76,8 +76,7 @@ def parse_persona_prompts(text: str) -> list[tuple[str, str]]:
             seen_names[clean_key] = 1
             final_name = raw_name
 
-        # The last line is added again below, so it must not be there twice
-        prompt_body = re.sub(r"\s*der context:\s*$", "", block[header_start:])
+        prompt_body = block[header_start:].strip()
         full_prompt = f"{prompt_body}\n\nder context: {{knowledge}}\n"
 
         parsed.append((final_name, full_prompt))

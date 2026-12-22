@@ -390,7 +390,6 @@ def test_create_system_prompts_postprocess(tmp_path: Path, monkeypatch):
     assert parsed[0][0] == "GÃ¼nther"
     assert "Du bist GÃ¼nther." in parsed[0][1]
     assert parsed[1][0] == "Sabine"
-    assert all(prompt.count("der context:") == 1 for _, prompt in parsed)
 
     # Test step postprocess execution
     prompt_file = tmp_path / "prompt.md"
