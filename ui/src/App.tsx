@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useLayoutEffect } from "react"
 
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { Toaster } from "@/components/ui/sonner"
@@ -14,10 +14,11 @@ import { useSelection } from "@/features/sessions/useSelection"
 import { useSessions } from "@/features/sessions/useSessions"
 import { Welcome } from "@/features/sessions/Welcome"
 import { SettingsDialog } from "@/features/settings/SettingsDialog"
-import { useLanguage } from "@/lib/settings"
+import { useLanguage, useTheme } from "@/lib/settings"
 
 export default function App() {
   const language = useLanguage()
+  const theme = useTheme()
   const projects = useProjects()
   const { project, sessionId, selectProject, selectSession } = useSelection(projects)
   const personas = usePersonas(project)
@@ -26,6 +27,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = language
   }, [language])
+
+  // Before the first paint, so dark mode does not start with a white flash
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark")
+  }, [theme])
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -60,7 +66,7 @@ export default function App() {
           <Welcome project={project} personaCount={personas.length} creating={creating} onCreate={create} />
         )}
       </div>
-      <Toaster position="top-right" richColors />
+      <Toaster position="top-right" richColors theme={theme} />
     </TooltipProvider>
   )
 }

@@ -20,7 +20,7 @@ export function Sidebar({ headerAction, children }: SidebarProps) {
         </div>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-sm font-semibold text-sidebar-accent-foreground">RAGFlow Converser</div>
-          <div className="text-[11px] text-sidebar-foreground/60">{t.appSubtitle}</div>
+          <div className="text-[11px] text-sidebar-foreground/70">{t.appSubtitle}</div>
         </div>
         {headerAction}
       </div>

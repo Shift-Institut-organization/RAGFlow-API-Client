@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { LanguageSelect } from "@/features/settings/LanguageSelect"
 import { settingsTexts } from "@/features/settings/texts"
+import { ThemeSelect } from "@/features/settings/ThemeSelect"
 import { useTexts } from "@/lib/settings"
 import { sharedTexts } from "@/lib/sharedTexts"
 
@@ -38,6 +39,7 @@ export function SettingsDialog() {
           <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
         <LanguageSelect />
+        <ThemeSelect />
       </DialogContent>
     </Dialog>
   )

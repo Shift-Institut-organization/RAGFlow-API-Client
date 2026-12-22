@@ -16,6 +16,21 @@ beforeEach(() => {
 const setBrowserLanguages = (...languages: string[]) =>
   vi.spyOn(navigator, "languages", "get").mockReturnValue(languages)
 
+describe("appearance", () => {
+  it("switches between light and dark", async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    expect(document.documentElement).not.toHaveClass("dark")
+
+    await user.click(await screen.findByRole("button", { name: "Settings" }))
+    await user.click(screen.getByRole("radio", { name: "Dark" }))
+    expect(document.documentElement).toHaveClass("dark")
+
+    await user.click(screen.getByRole("radio", { name: "Light" }))
+    expect(document.documentElement).not.toHaveClass("dark")
+  })
+})
+
 describe("language", () => {
   it("follows the browser", async () => {
     setBrowserLanguages("de-DE")
@@ -34,7 +49,7 @@ describe("language", () => {
 
     await user.click(screen.getByRole("radio", { name: "Deutsch" }))
     expect(screen.getByRole("dialog", { name: "Einstellungen" })).toBeInTheDocument()
-    expect(localStorage.getItem("converser.settings")).toBe('{"language":"de"}')
+    expect(localStorage.getItem("converser.settings")).toBe('{"language":"de","theme":"auto"}')
 
     await user.click(screen.getByRole("radio", { name: "Browser-Standard (English)" }))
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeInTheDocument()

@@ -59,7 +59,7 @@ function ProjectButton({ project, active, onSelect }: ProjectButtonProps) {
     >
       <Icon className={cn("size-4 shrink-0", active && "text-sidebar-primary")} />
       <span className="truncate">{project.name}</span>
-      <span className="ml-auto text-[11px] text-sidebar-foreground/50 tabular-nums">{project.persona_count}</span>
+      <span className="ml-auto text-[11px] text-sidebar-foreground/70 tabular-nums">{project.persona_count}</span>
     </button>
   )
 }

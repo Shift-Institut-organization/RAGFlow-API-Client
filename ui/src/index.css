@@ -127,7 +127,9 @@
 }
 
 :root {
-  /* Dark navigation rail next to a light workspace */
+  color-scheme: light;
+
+  /* The navigation rail is dark in both modes */
   --sidebar: oklch(0.205 0.03 265);
   --sidebar-foreground: oklch(0.86 0.015 260);
   --sidebar-primary: oklch(0.62 0.17 268);
@@ -167,6 +169,38 @@
   --persona-user-bg: #334155;
   --persona-user-fg: #0f172a;
   --persona-user-soft: #f1f5f9;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --persona-indigo-bg: #4f46e5;
+  --persona-indigo-fg: #a5b4fc;
+  --persona-indigo-soft: color-mix(in oklab, #4f46e5 25%, transparent);
+  --persona-emerald-bg: #059669;
+  --persona-emerald-fg: #6ee7b7;
+  --persona-emerald-soft: color-mix(in oklab, #059669 25%, transparent);
+  --persona-rose-bg: #e11d48;
+  --persona-rose-fg: #fda4af;
+  --persona-rose-soft: color-mix(in oklab, #e11d48 25%, transparent);
+  --persona-amber-bg: #d97706;
+  --persona-amber-fg: #fcd34d;
+  --persona-amber-soft: color-mix(in oklab, #d97706 25%, transparent);
+  --persona-sky-bg: #0284c7;
+  --persona-sky-fg: #7dd3fc;
+  --persona-sky-soft: color-mix(in oklab, #0284c7 25%, transparent);
+  --persona-purple-bg: #9333ea;
+  --persona-purple-fg: #d8b4fe;
+  --persona-purple-soft: color-mix(in oklab, #9333ea 25%, transparent);
+  --persona-teal-bg: #0d9488;
+  --persona-teal-fg: #5eead4;
+  --persona-teal-soft: color-mix(in oklab, #0d9488 25%, transparent);
+  --persona-orange-bg: #ea580c;
+  --persona-orange-fg: #fdba74;
+  --persona-orange-soft: color-mix(in oklab, #ea580c 25%, transparent);
+  --persona-user-bg: #475569;
+  --persona-user-fg: #e2e8f0;
+  --persona-user-soft: color-mix(in oklab, #475569 25%, transparent);
 }
 
 html,

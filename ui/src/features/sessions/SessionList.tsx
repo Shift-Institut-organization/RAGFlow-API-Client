@@ -35,7 +35,7 @@ export function SessionList({ sessions, activeSession, creating, onSelect, onCre
         </Button>
       </div>
       <nav aria-label={t.sessions} className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-4">
-        {sessions.length === 0 && <p className="px-2.5 py-2 text-xs text-sidebar-foreground/50">{t.noSessions}</p>}
+        {sessions.length === 0 && <p className="px-2.5 py-2 text-xs text-sidebar-foreground/70">{t.noSessions}</p>}
         {sessions.map((session) => (
           <SessionButton
             key={session.id}
@@ -72,7 +72,7 @@ function SessionButton({ session, active, onSelect }: SessionButtonProps) {
       <MessagesSquare className="mt-0.5 size-4 shrink-0 opacity-60" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{session.title}</span>
-        <span className="block text-[11px] text-sidebar-foreground/50">
+        <span className="block text-[11px] text-sidebar-foreground/70">
           {t.messageCount(session.message_count)} · {formatRelative(session.updated_at, locale)}
         </span>
       </span>

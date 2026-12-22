@@ -5,6 +5,10 @@ const en = {
   description: "Saved in this browser.",
   language: "Language",
   browserDefault: (languageName: string) => `Browser default (${languageName})`,
+  theme: "Appearance",
+  systemDefault: "System default",
+  light: "Light",
+  dark: "Dark",
 }
 
 const de: typeof en = {
@@ -12,6 +16,10 @@ const de: typeof en = {
   description: "Werden in diesem Browser gespeichert.",
   language: "Sprache",
   browserDefault: (languageName) => `Browser-Standard (${languageName})`,
+  theme: "Darstellung",
+  systemDefault: "Systemstandard",
+  light: "Hell",
+  dark: "Dunkel",
 }
 
 export const settingsTexts = { en, de }
