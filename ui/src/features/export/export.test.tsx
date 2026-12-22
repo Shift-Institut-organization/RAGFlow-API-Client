@@ -25,6 +25,12 @@ async function clickExport() {
 }
 
 describe("conversation report", () => {
+  it("is not available for an empty conversation", async () => {
+    vi.spyOn(api, "session").mockResolvedValue(makeSession())
+    render(<App />)
+    expect(await screen.findByRole("button", { name: "Export" })).toBeDisabled()
+  })
+
   it("shows the report when it is ready", async () => {
     const answer = deferred<ExportResult>()
     vi.spyOn(api, "exportSession").mockReturnValue(answer.promise)

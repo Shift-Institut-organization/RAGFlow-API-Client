@@ -4,11 +4,9 @@ const en = {
 
   loadFailed: "The session could not be loaded",
   sendFailed: "The message could not be sent",
-  exportFailed: "The report could not be created",
   somethingWentWrong: "Something went wrong",
   couldNotReply: (name: string) => `${name} could not reply`,
   isTyping: "is typing",
-  export: "Export",
 
   emptyTitle: "Start the discussion",
   /** The "@" is shown highlighted between these two parts. */
@@ -44,11 +42,9 @@ const de: typeof en = {
 
   loadFailed: "Die Sitzung konnte nicht geladen werden",
   sendFailed: "Die Nachricht konnte nicht gesendet werden",
-  exportFailed: "Der Bericht konnte nicht erstellt werden",
   somethingWentWrong: "Etwas ist schiefgelaufen",
   couldNotReply: (name) => `${name} konnte nicht antworten`,
   isTyping: "schreibt",
-  export: "Exportieren",
 
   emptyTitle: "Diskussion starten",
   emptyHintBeforeAt: "Erwähnen Sie eine oder mehrere Personas mit",

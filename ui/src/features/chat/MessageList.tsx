@@ -6,18 +6,12 @@ import remarkGfm from "remark-gfm"
 import { CitationGroup, SourcesRow } from "@/features/chat/Citations"
 import { PersonaAvatar } from "@/features/chat/PersonaAvatar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import type { Notice } from "@/features/chat/chatState"
 import { chatTexts } from "@/features/chat/texts"
 import type { ChatMessage } from "@/lib/api"
 import { dayKey, formatDay, formatFull, formatTime } from "@/lib/format"
 import { USER_COLOR, type PersonaColor, type PersonaView } from "@/lib/personas"
 import { useLocale, useTexts } from "@/lib/settings"
-
-export interface Notice {
-  id: string
-  persona?: string
-  error: string
-  timestamp: string
-}
 
 interface Props {
   project: string

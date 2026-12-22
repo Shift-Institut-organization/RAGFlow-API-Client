@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils"
 
 export interface ComposerHandle {
   insertMention: (persona: PersonaView) => void
-  focus: () => void
 }
 
 interface Props {
@@ -115,7 +114,6 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
 
   useImperativeHandle(ref, () => ({
     insertMention: (persona) => applyMention(persona, null),
-    focus: () => textareaRef.current?.focus(),
   }))
 
   const submit = () => {
@@ -207,6 +205,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
             ref={textareaRef}
             value={text}
             rows={1}
+            autoFocus
             placeholder={t.placeholder}
             onChange={(e) => {
               updateText(e.target.value)

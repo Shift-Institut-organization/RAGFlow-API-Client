@@ -15,7 +15,7 @@ function renderChat() {
   const onSessionChanged = vi.fn()
   render(
     <TooltipProvider>
-      <ChatView project="demo" sessionId="session-1" personas={personas} onSessionChanged={onSessionChanged} />
+      <ChatView project="demo" sessionId="session-1" personas={personas} onSessionChanged={onSessionChanged} exportButton={() => null} />
       <Toaster />
     </TooltipProvider>,
   )
@@ -54,7 +54,6 @@ describe("ChatView", () => {
     vi.spyOn(api, "session").mockResolvedValue(makeSession())
     renderChat()
     expect(await screen.findByRole("heading", { name: "Start the discussion" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled()
   })
 
   it("shows who is typing until the answer arrives", async () => {

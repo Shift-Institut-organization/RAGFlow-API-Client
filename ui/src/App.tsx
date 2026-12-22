@@ -3,6 +3,7 @@ import { useEffect } from "react"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ChatView } from "@/features/chat/ChatView"
+import { ExportButton } from "@/features/export/ExportButton"
 import { ProjectList } from "@/features/sessions/ProjectList"
 import { SessionList } from "@/features/sessions/SessionList"
 import { Sidebar } from "@/features/sessions/Sidebar"
@@ -47,6 +48,7 @@ export default function App() {
             sessionId={sessionId}
             personas={personas}
             onSessionChanged={reload}
+            exportButton={(disabled) => <ExportButton project={project} sessionId={sessionId} disabled={disabled} />}
           />
         ) : (
           <Welcome project={project} personaCount={personas.length} creating={creating} onCreate={create} />

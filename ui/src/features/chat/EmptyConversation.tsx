@@ -1,0 +1,41 @@
+import { Users } from "lucide-react"
+
+import { PersonaAvatar } from "@/features/chat/PersonaAvatar"
+import { chatTexts } from "@/features/chat/texts"
+import type { PersonaView } from "@/lib/personas"
+import { useTexts } from "@/lib/settings"
+
+interface EmptyConversationProps {
+  personas: PersonaView[]
+  onPick: (persona: PersonaView) => void
+}
+
+export function EmptyConversation({ personas, onPick }: EmptyConversationProps) {
+  const t = useTexts(chatTexts)
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+        <Users className="size-5" />
+      </div>
+      <h2 className="mt-4 text-base font-semibold text-slate-900">{t.emptyTitle}</h2>
+      <p className="mt-1 max-w-md text-sm text-slate-500">
+        {t.emptyHintBeforeAt} <span className="font-medium text-slate-700">@</span>
+        {t.emptyHintAfterAt}
+      </p>
+      <div className="mt-5 flex max-w-xl flex-wrap justify-center gap-2">
+        {personas.map((p) => (
+          <button
+            key={p.key}
+            onClick={() => onPick(p)}
+            className="flex items-center gap-2 rounded-full border bg-white py-1 pr-3 pl-1 text-sm transition-colors hover:border-slate-300 hover:bg-slate-50"
+          >
+            <PersonaAvatar initials={p.initials} color={p.color} size="xs" className="rounded-full" />
+            <span style={{ color: p.color.fg }} className="font-medium">
+              @{p.name}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
