@@ -5,10 +5,17 @@ export interface Selection {
   sessionId: string | null
 }
 
+const NOTHING_SELECTED: Selection = { project: null, sessionId: null }
+
 /** "#/<project>/<session>" -> selection */
 export function parseHash(hash: string): Selection {
-  const [project, sessionId] = hash.replace(/^#\/?/, "").split("/").map((part) => decodeURIComponent(part))
-  return { project: project || null, sessionId: sessionId || null }
+  try {
+    const [project, sessionId] = hash.replace(/^#\/?/, "").split("/").map((part) => decodeURIComponent(part))
+    return { project: project || null, sessionId: sessionId || null }
+  } catch {
+    // an address changed by hand, e.g. "#/50%"
+    return NOTHING_SELECTED
+  }
 }
 
 export function toHash({ project, sessionId }: Selection): string {

@@ -14,6 +14,10 @@ describe("hash", () => {
   })
 })
 
+it("ignores a broken hash", () => {
+  expect(parseHash("#/50%")).toEqual({ project: null, sessionId: null })
+})
+
 describe("resolveSelection", () => {
   const projects = [makeProject("draft", { ready: false }), makeProject("alpha"), makeProject("beta")]
 

@@ -47,11 +47,8 @@ describe("App", () => {
     expect(await screen.findByText("Could not load projects")).toBeInTheDocument()
     expect(screen.getByText("Backend not reachable")).toBeInTheDocument()
   })
-})
 
-// it.fails: passes as long as the bug exists. After fixing the bug, change it to a normal `it`.
-describe("App known bugs", () => {
-  it.fails("ignores a late answer for the previous project", async () => {
+  it("ignores a late answer for the previous project", async () => {
     const lateAlpha = deferred<SessionSummary[]>()
     vi.spyOn(api, "sessions").mockImplementation((project) =>
       project === "alpha"
@@ -65,5 +62,18 @@ describe("App known bugs", () => {
 
     await act(async () => lateAlpha.resolve([makeSessionSummary({ id: "alpha-1", title: "Session of alpha" })]))
     expect(screen.getByText("Session of beta")).toBeInTheDocument()
+  })
+
+  it("shows only the error of the current project", async () => {
+    const lateAlpha = deferred<SessionSummary[]>()
+    vi.spyOn(api, "sessions").mockImplementation((project) =>
+      project === "alpha" ? lateAlpha.promise : Promise.resolve([]),
+    )
+    render(<App />)
+    await screen.findByRole("heading", { name: "alpha" })
+    await userEvent.click(screen.getByRole("button", { name: /beta/ }))
+
+    await act(async () => lateAlpha.reject(new Error("Backend not reachable")))
+    expect(screen.queryByText("Could not load sessions")).not.toBeInTheDocument()
   })
 })

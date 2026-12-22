@@ -26,8 +26,14 @@ export function useProjectList<T>(
     if (!project) return
     const controller = new AbortController()
     load(project, controller.signal)
-      .then((items) => setLoaded({ project, items }))
-      .catch(onError)
+      .then((items) => {
+        // A late answer for the previous project must not replace the current one
+        if (!controller.signal.aborted) setLoaded({ project, items })
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) onError(e)
+      })
+    return () => controller.abort()
   }, [project, version, load, onError])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
