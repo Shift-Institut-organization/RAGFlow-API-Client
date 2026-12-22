@@ -17,7 +17,8 @@ interface Props {
   personas: PersonaView[]
   activePersona: string | null
   busy: boolean
-  onSend: (content: string, mentions: string[]) => void
+  /** Resolves to false if the message was not accepted. Its text is then put back. */
+  onSend: (content: string, mentions: string[]) => Promise<boolean>
 }
 
 interface MentionQuery {
@@ -116,12 +117,14 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
     insertMention: (persona) => applyMention(persona, null),
   }))
 
-  const submit = () => {
+  const submit = async () => {
     const content = text.trim()
     if (!hasText || busy) return
-    onSend(content, mentions)
     updateText("")
     setMention(null)
+    const accepted = await onSend(content, mentions)
+    // Keep what was typed in the meantime
+    if (!accepted) updateText([content, textRef.current].filter(Boolean).join("\n"))
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

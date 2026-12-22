@@ -7,8 +7,8 @@ import { makePersonaViews } from "@/test/factories"
 
 const personas = makePersonaViews("Sandra Keller", "Martin Albrecht")
 
-function setup({ busy = false } = {}) {
-  const onSend = vi.fn()
+function setup({ busy = false, accepted = true } = {}) {
+  const onSend = vi.fn(async () => accepted)
   render(<Composer personas={personas} activePersona="sandra_keller" busy={busy} onSend={onSend} />)
   return { onSend, user: userEvent.setup(), field: screen.getByRole("textbox") }
 }
@@ -32,6 +32,12 @@ describe("Composer", () => {
     await user.type(field, "Hello{Enter}")
     expect(onSend).toHaveBeenCalledExactlyOnceWith("Hello", [])
     expect(field).toHaveValue("")
+  })
+
+  it("puts the text back if it was not accepted", async () => {
+    const { user, field } = setup({ accepted: false })
+    await user.type(field, "Hello{Enter}")
+    expect(field).toHaveValue("Hello")
   })
 
   it("adds a line with Shift + Enter", async () => {

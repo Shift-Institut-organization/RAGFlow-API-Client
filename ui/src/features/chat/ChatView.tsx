@@ -4,6 +4,7 @@ import { useRef, type ReactNode } from "react"
 import { ChatHeader } from "@/features/chat/ChatHeader"
 import { Composer, type ComposerHandle } from "@/features/chat/Composer"
 import { EmptyConversation } from "@/features/chat/EmptyConversation"
+import { LoadError } from "@/features/chat/LoadError"
 import { MessageList } from "@/features/chat/MessageList"
 import { ParticipantsPanel } from "@/features/chat/ParticipantsPanel"
 import { useConversation } from "@/features/chat/useConversation"
@@ -19,7 +20,7 @@ interface ChatViewProps {
 }
 
 export function ChatView({ project, sessionId, personas, onSessionChanged, exportButton }: ChatViewProps) {
-  const { state, send } = useConversation(project, sessionId, onSessionChanged)
+  const { state, send, retry } = useConversation(project, sessionId, onSessionChanged)
   const composerRef = useRef<ComposerHandle>(null)
   const mention = (persona: PersonaView) => composerRef.current?.insertMention(persona)
 
@@ -30,6 +31,8 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
       </div>
     )
   }
+
+  if (state.status === "error") return <LoadError reason={state.reason} onRetry={retry} />
 
   const { session, typing, notices, busy } = state.conversation
   const hasMessages = session.messages.length > 0

@@ -4,6 +4,7 @@ const en = {
 
   loadFailed: "The session could not be loaded",
   sendFailed: "The message could not be sent",
+  repliesInterrupted: "The connection was lost while the personas were answering",
   somethingWentWrong: "Something went wrong",
   couldNotReply: (name: string) => `${name} could not reply`,
   isTyping: "is typing",
@@ -42,6 +43,7 @@ const de: typeof en = {
 
   loadFailed: "Die Sitzung konnte nicht geladen werden",
   sendFailed: "Die Nachricht konnte nicht gesendet werden",
+  repliesInterrupted: "Die Verbindung wurde unterbrochen, während die Personas geantwortet haben",
   somethingWentWrong: "Etwas ist schiefgelaufen",
   couldNotReply: (name) => `${name} konnte nicht antworten`,
   isTyping: "schreibt",

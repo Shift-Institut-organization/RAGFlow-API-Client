@@ -34,6 +34,7 @@ async function sendHello(session: Session = makeSession()) {
   const { user, onSessionChanged } = renderChat()
   await user.type(await screen.findByRole("textbox"), "Hello{Enter}")
   return {
+    user,
     onSessionChanged,
     receive: (event: ChatEvent) => act(() => emit(event)),
     finish: () => act(async () => stream.resolve()),
@@ -95,20 +96,30 @@ describe("ChatView", () => {
     await chat.fail("Backend not reachable")
     expect(await screen.findByText("Backend not reachable")).toBeInTheDocument()
   })
-})
 
-// it.fails: passes as long as the bug exists. After fixing the bug, change it to a normal `it`.
-describe("ChatView known bugs", () => {
-  it.fails("offers a retry when the session can't be loaded", async () => {
-    vi.spyOn(api, "session").mockRejectedValue(new Error("Backend not reachable"))
-    renderChat()
-    await screen.findByText("Backend not reachable")
-    expect(screen.getByRole("button", { name: /try again|retry/i })).toBeInTheDocument()
+  it("offers a retry when the session can't be loaded", async () => {
+    vi.spyOn(api, "session")
+      .mockRejectedValueOnce(new Error("Backend not reachable"))
+      .mockResolvedValue(makeSession({ messages: [makeMessage({ content: "What matters most?" })] }))
+    const { user } = renderChat()
+    expect(await screen.findByText("Backend not reachable")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByText("What matters most?")).toBeInTheDocument()
   })
 
-  it.fails("keeps the typed text when sending fails", async () => {
+  it("keeps the typed text when sending fails, also what was typed since", async () => {
     const chat = await sendHello()
+    await chat.user.type(screen.getByRole("textbox"), "And more")
     await chat.fail("Backend not reachable")
-    expect(screen.getByRole("textbox")).toHaveValue("Hello")
+    expect(screen.getByRole("textbox")).toHaveValue("Hello\nAnd more")
+  })
+
+  it("does not offer a message again that the backend already has", async () => {
+    const chat = await sendHello()
+    chat.receive({ type: "message", message: makeMessage() })
+    await chat.fail("network error")
+    expect(await screen.findByText("The connection was lost while the personas were answering")).toBeInTheDocument()
+    expect(screen.getByRole("textbox")).toHaveValue("")
   })
 })

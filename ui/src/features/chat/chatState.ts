@@ -17,23 +17,38 @@ export interface Conversation {
   busy: boolean
 }
 
-export type ChatState = { status: "loading" } | { status: "ready"; conversation: Conversation }
+export type ChatState =
+  | { status: "loading" }
+  | { status: "error"; reason: string }
+  | { status: "ready"; conversation: Conversation }
 
-export type ChatAction =
+type LoadAction =
+  | { type: "loadStarted" }
+  | { type: "loadFailed"; reason: string }
   | { type: "loaded"; session: Session }
+
+type ConversationAction =
   | { type: "sendStarted" }
   | { type: "sendEnded" }
   | { type: "received"; event: ChatEvent }
 
+export type ChatAction = LoadAction | ConversationAction
+
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
-  if (action.type === "loaded") {
-    return { status: "ready", conversation: { session: action.session, typing: null, notices: [], busy: false } }
+  switch (action.type) {
+    case "loadStarted":
+      return { status: "loading" }
+    case "loadFailed":
+      return { status: "error", reason: action.reason }
+    case "loaded":
+      return { status: "ready", conversation: { session: action.session, typing: null, notices: [], busy: false } }
+    default:
+      if (state.status !== "ready") return state
+      return { status: "ready", conversation: updateConversation(state.conversation, action) }
   }
-  if (state.status !== "ready") return state
-  return { status: "ready", conversation: updateConversation(state.conversation, action) }
 }
 
-function updateConversation(conversation: Conversation, action: Exclude<ChatAction, { type: "loaded" }>): Conversation {
+function updateConversation(conversation: Conversation, action: ConversationAction): Conversation {
   switch (action.type) {
     case "sendStarted":
       return { ...conversation, busy: true, notices: [] }
