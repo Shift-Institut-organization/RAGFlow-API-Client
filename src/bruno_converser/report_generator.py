@@ -120,7 +120,6 @@ class ConversationReportGenerator:
             "# Conversation Transcript & RAG Reference Report",
             "",
             f"- **Generated At**: {now_str}",
-            f"- **Active Data Directory**: `{data_dir}`",
             f"- **Participating Personas**: {', '.join(clean_persona_name(p) for p in target_personas)}",
             f"- **Total Turns**: {len(self.session.history)}",
             "",
@@ -184,7 +183,7 @@ class ConversationReportGenerator:
                     lines.append("")
 
         lines.append("---")
-        lines.append("*Report generated automatically by RAGFlow Converser CLI.*")
+        lines.append("*Report generated automatically by RAGFlow Converser.*")
 
         report_md_text = "\n".join(lines)
 

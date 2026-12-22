@@ -1,10 +1,5 @@
 """FastAPI application exposing the converser to the web UI."""
 
-import os
-import subprocess
-import sys
-from pathlib import Path
-
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,6 +7,7 @@ from pydantic import BaseModel
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
+from converse_ui.reports import describe_report, download_name
 from converse_ui.service import ChatService, MessageSender, encode_event
 from converse_ui.store import ProjectStore
 from paths import PROJECT_ROOT
@@ -24,15 +20,6 @@ UI_DIST_DIR = PROJECT_ROOT / "ui" / "dist"
 class SendMessageRequest(BaseModel):
     content: str
     persona: str | None = None
-
-
-def _open_with_default_app(path: Path) -> None:
-    if sys.platform.startswith("win"):
-        os.startfile(path)  # type: ignore[attr-defined]
-    elif sys.platform == "darwin":
-        subprocess.Popen(["open", str(path)])
-    else:
-        subprocess.Popen(["xdg-open", str(path)])
 
 
 def create_app(store: ProjectStore | None = None, runner: MessageSender | None = None) -> FastAPI:
@@ -91,24 +78,29 @@ def create_app(store: ProjectStore | None = None, runner: MessageSender | None =
 
         return StreamingResponse(stream(), media_type="application/x-ndjson")
 
-    @app.post("/api/projects/{project}/sessions/{session_id}/export")
-    def export_session(project: str, session_id: str) -> dict:
-        return service.export(project, session_id)
+    reports_url = "/api/projects/{project}/sessions/{session_id}/reports"
 
-    @app.post("/api/projects/{project}/sessions/{session_id}/export/open")
-    def open_export(project: str, session_id: str) -> dict:
-        path = service.report_path(project, session_id)
-        _open_with_default_app(path)
-        return {"path": str(path)}
+    @app.get(reports_url)
+    def list_reports(project: str, session_id: str) -> list[dict]:
+        return service.reports.list(project, session_id)
 
-    @app.post("/api/projects/{project}/sessions/{session_id}/export/reveal")
-    def reveal_export(project: str, session_id: str) -> dict:
-        path = service.report_path(project, session_id)
-        if sys.platform.startswith("win"):
-            subprocess.Popen(["explorer", "/select,", str(path)])
-        else:
-            _open_with_default_app(path.parent)
-        return {"path": str(path)}
+    @app.post(reports_url)
+    def create_report(project: str, session_id: str) -> dict:
+        return service.create_report(project, session_id)
+
+    @app.get(reports_url + "/{report_id}")
+    def get_report(project: str, session_id: str, report_id: str) -> dict:
+        path = service.reports.path(project, session_id, report_id)
+        return {**describe_report(path), "markdown": path.read_text(encoding="utf-8")}
+
+    @app.get(reports_url + "/{report_id}/download")
+    def download_report(project: str, session_id: str, report_id: str) -> FileResponse:
+        path = service.reports.path(project, session_id, report_id)
+        return FileResponse(path, filename=download_name(project, path), media_type="text/markdown")
+
+    @app.delete(reports_url + "/{report_id}", status_code=204)
+    def delete_report(project: str, session_id: str, report_id: str) -> None:
+        service.reports.delete(project, session_id, report_id)
 
     if UI_DIST_DIR.exists():
         app.mount("/assets", StaticFiles(directory=UI_DIST_DIR / "assets"), name="assets")

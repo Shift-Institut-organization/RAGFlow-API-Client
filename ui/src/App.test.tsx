@@ -13,6 +13,7 @@ beforeEach(() => {
   vi.spyOn(api, "sessions").mockImplementation(async (project) => [
     makeSessionSummary({ id: `${project}-1`, title: `Session of ${project}` }),
   ])
+  vi.spyOn(api, "reports").mockResolvedValue([])
   vi.spyOn(api, "session").mockImplementation(async (project, id) =>
     makeSession({ id, project, title: `Session of ${project}` }),
   )

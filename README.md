@@ -104,7 +104,7 @@ Both items are required:
 
 - **Sessions** are stored per project in `data/<Project>/sessions/<id>/session.json`, with the raw per-turn RAGFlow responses in `turns/`.
 - **Choosing who answers:** one persona answers each message. Click it in the sidebar, use the @ button, or type `@` and a name. It stays selected until you choose someone else.
-- **Export** writes `conversation_report.md` into the session folder and can open it directly.
+- **Export** creates a Markdown report of the conversation. The number next to the button opens all reports of the session, to view, download or delete them.
 - `--mock` returns canned replies without calling RAGFlow, for UI work. `--rebuild` rebuilds the frontend.
 - **Frontend development:** run `python start_ui.py --api-only` and `npm run dev` in `ui/` (Vite proxies `/api`).
 

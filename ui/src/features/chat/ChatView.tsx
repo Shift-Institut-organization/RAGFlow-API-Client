@@ -1,10 +1,10 @@
 import { Loader2 } from "lucide-react"
 import { useRef, useState, type ReactNode } from "react"
 
+import { LoadError } from "@/components/LoadError"
 import { ChatHeader } from "@/features/chat/ChatHeader"
 import { Composer, type ComposerHandle } from "@/features/chat/Composer"
 import { EmptyConversation } from "@/features/chat/EmptyConversation"
-import { LoadError } from "@/features/chat/LoadError"
 import { MessageList } from "@/features/chat/MessageList"
 import { ParticipantsPanel } from "@/features/chat/ParticipantsPanel"
 import { chatTexts } from "@/features/chat/texts"
@@ -17,8 +17,8 @@ interface ChatViewProps {
   sessionId: string
   personas: PersonaView[]
   onSessionChanged: () => void
-  /** Comes from the export feature. Disabled while there is nothing to export. */
-  exportButton: (disabled: boolean) => ReactNode
+  /** Comes from the export feature */
+  exportButton: (conversation: { lastMessageAt: string | null; busy: boolean }) => ReactNode
 }
 
 export function ChatView({ project, sessionId, personas, onSessionChanged, exportButton }: ChatViewProps) {
@@ -40,10 +40,11 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
     )
   }
 
-  if (state.status === "error") return <LoadError reason={state.reason} onRetry={retry} />
+  if (state.status === "error") return <LoadError title={t.loadFailed} reason={state.reason} onRetry={retry} />
 
   const { session, typing, notices, busy } = state.conversation
   const hasMessages = session.messages.length > 0
+  const lastMessageAt = hasMessages ? session.messages[session.messages.length - 1].timestamp : null
   // Until someone else is chosen, the persona that answered last keeps answering
   const recipient = personas.find((p) => p.key === (chosen ?? session.active_persona))
 
@@ -51,7 +52,7 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
     <div className="flex min-w-0 flex-1">
       <main className="flex min-w-0 flex-1 flex-col">
         <ChatHeader project={project} title={session.title} personas={personas}>
-          {exportButton(!hasMessages || busy)}
+          {exportButton({ lastMessageAt, busy })}
         </ChatHeader>
         {hasMessages ? (
           <MessageList project={project} messages={session.messages} personas={personas} typing={typing} notices={notices} />

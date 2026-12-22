@@ -243,6 +243,49 @@ def test_session_cannot_be_deleted_while_a_persona_answers(data_root: Path):
     assert store.list_sessions("Ready Project") == []
 
 
+def test_reports_can_be_created_read_downloaded_and_deleted(data_root: Path):
+    store = ProjectStore(data_root)
+    client = TestClient(create_app(store=store, runner=RecordingRunner()))
+    session = client.post("/api/projects/Ready Project/sessions").json()
+    url = f"/api/projects/Ready Project/sessions/{session['id']}"
+    assert client.post(f"{url}/reports").status_code == 400  # nothing to report yet
+    assert client.get(f"{url}/reports").json() == []
+
+    client.post(f"{url}/messages", json={"content": "Hello"})
+    first = client.post(f"{url}/reports").json()
+    second = client.post(f"{url}/reports").json()
+    assert client.get(f"{url}/reports").json() == [second, first]
+    assert first["created_at"] >= client.get(url).json()["updated_at"]
+
+    markdown = client.get(f"{url}/reports/{first['id']}").json()["markdown"]
+    assert "answer from persona_dr_thomas_weber" in markdown
+    assert str(data_root) not in markdown
+
+    download = client.get(f"{url}/reports/{first['id']}/download")
+    assert download.text.splitlines() == markdown.splitlines()
+    assert download.headers["content-disposition"].startswith("attachment")
+
+    assert client.delete(f"{url}/reports/{first['id']}").status_code == 204
+    assert client.get(f"{url}/reports").json() == [second]
+    for bad_id in [first["id"], "session", "..%2Fsession"]:
+        assert client.get(f"{url}/reports/{bad_id}").status_code == 400 or "%2F" in bad_id
+        assert client.delete(f"{url}/reports/{bad_id}").status_code >= 400
+    assert client.get(url).status_code == 200
+
+
+def test_report_from_before_there_were_several_is_kept(data_root: Path):
+    store = ProjectStore(data_root)
+    session = store.create_session("Ready Project")
+    legacy = store.session_dir("Ready Project", session["id"]) / "conversation_report.md"
+    legacy.write_text("# Old report", encoding="utf-8")
+    client = TestClient(create_app(store=store, runner=RecordingRunner()))
+    url = f"/api/projects/Ready Project/sessions/{session['id']}/reports"
+
+    [report] = client.get(url).json()
+    assert client.get(f"{url}/{report['id']}").json()["markdown"] == "# Old report"
+    assert client.get(url).json() == [report]
+
+
 def test_unknown_mention_is_rejected(data_root: Path):
     store = ProjectStore(data_root)
     service = ChatService(store, runner=RecordingRunner())

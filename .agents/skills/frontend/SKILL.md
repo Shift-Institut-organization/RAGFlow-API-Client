@@ -24,19 +24,20 @@ Read a reference only when the task needs it:
 
 ```
 src/
-  App.tsx           puts the features together, nothing else
+  App.tsx           language, theme, and the choice between workspace and report page
+  Workspace.tsx     puts the features together, nothing else
   features/
     chat/           components, hooks, plain functions, texts.ts and tests of the chat
     sessions/       projects and session list
-    export/         conversation report
+    export/         conversation reports and their page
     settings/       settings dialog
-  components/       used by two or more features (e.g. ErrorBoundary)
+  components/       used by two or more features (e.g. ErrorBoundary, ConfirmDialog, LoadError)
   components/ui/    shadcn components
   lib/              api.ts and helpers without React
 ```
 
 - Keep code next to the code that changes with it. Move it to `components/` or `lib/` only when a second feature really uses it.
-- Features don't import from each other. `App.tsx` connects them through props and callbacks, e.g. `exportButton` of `ChatView`.
+- Features don't import from each other. `Workspace.tsx` connects them through props and callbacks, e.g. `exportButton` of `ChatView`.
 - Import files directly. No `index.ts` files that only re-export.
 
 ## 2. Components

@@ -57,8 +57,12 @@ export type ChatEvent =
   | { type: "error"; error: string; persona?: string }
   | { type: "done"; session: Omit<Session, "messages"> }
 
-export interface ExportResult {
-  path: string
+export interface ReportSummary {
+  id: string
+  created_at: string
+}
+
+export interface Report extends ReportSummary {
   markdown: string
 }
 
@@ -98,6 +102,12 @@ async function remove(url: string): Promise<void> {
 const projectUrl = (project: string) => `/api/projects/${encodeURIComponent(project)}`
 const sessionUrl = (project: string, id: string) => `${projectUrl(project)}/sessions/${encodeURIComponent(id)}`
 
+const reportUrl = (project: string, id: string, reportId: string) =>
+  `${sessionUrl(project, id)}/reports/${encodeURIComponent(reportId)}`
+
+export const reportDownloadUrl = (project: string, id: string, reportId: string) =>
+  `${reportUrl(project, id, reportId)}/download`
+
 /** URL of a project's source document, opened at the given page in the browser's PDF viewer. */
 export const sourceUrl = (project: string, document: string, page?: number) =>
   `${projectUrl(project)}/sources/${encodeURIComponent(document)}${page ? `#page=${page}` : ""}`
@@ -110,9 +120,12 @@ export const api = {
   session: (project: string, id: string, signal?: AbortSignal) => get<Session>(sessionUrl(project, id), signal),
   createSession: (project: string) => post<Session>(`${projectUrl(project)}/sessions`),
   deleteSession: (project: string, id: string) => remove(sessionUrl(project, id)),
-  exportSession: (project: string, id: string) => post<ExportResult>(`${sessionUrl(project, id)}/export`),
-  openExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/open`),
-  revealExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/reveal`),
+  reports: (project: string, id: string, signal?: AbortSignal) =>
+    get<ReportSummary[]>(`${sessionUrl(project, id)}/reports`, signal),
+  report: (project: string, id: string, reportId: string, signal?: AbortSignal) =>
+    get<Report>(reportUrl(project, id, reportId), signal),
+  createReport: (project: string, id: string) => post<ReportSummary>(`${sessionUrl(project, id)}/reports`),
+  deleteReport: (project: string, id: string, reportId: string) => remove(reportUrl(project, id, reportId)),
 
   /**
    * Sends a message and passes on the events until the persona has answered.

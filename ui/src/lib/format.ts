@@ -7,6 +7,7 @@ interface Formatters {
   day: Intl.DateTimeFormat
   full: Intl.DateTimeFormat
   date: Intl.DateTimeFormat
+  dateTime: Intl.DateTimeFormat
   relative: Intl.RelativeTimeFormat
   relativeShort: Intl.RelativeTimeFormat
 }
@@ -22,6 +23,7 @@ function formatters(locale: string): Formatters {
     day: new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }),
     full: new Intl.DateTimeFormat(locale, { dateStyle: "full", timeStyle: "short" }),
     date: new Intl.DateTimeFormat(locale),
+    dateTime: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }),
     relative: new Intl.RelativeTimeFormat(locale, { numeric: "auto" }),
     relativeShort: new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" }),
   }
@@ -33,6 +35,9 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 export const formatTime = (iso: string, locale: string): string => formatters(locale).time.format(new Date(iso))
 export const formatFull = (iso: string, locale: string): string => formatters(locale).full.format(new Date(iso))
+
+export const formatDateTime = (iso: string, locale: string): string =>
+  formatters(locale).dateTime.format(new Date(iso))
 
 export function dayKey(iso: string): string {
   const d = new Date(iso)

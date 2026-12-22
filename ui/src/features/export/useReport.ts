@@ -1,33 +1,32 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
-import { exportTexts } from "@/features/export/texts"
-import { api, type ExportResult } from "@/lib/api"
-import { getTexts } from "@/lib/settings"
-import { toastError } from "@/lib/toastError"
+import type { ReportLink } from "@/features/export/reportLink"
+import { api, type Report } from "@/lib/api"
+import { errorReason } from "@/lib/toastError"
 
-interface Report {
-  open: boolean
-  setOpen: (open: boolean) => void
-  /** null while the report is being created */
-  result: ExportResult | null
-  create: () => Promise<void>
-}
+type ReportState = { status: "loading" } | { status: "error"; reason: string } | { status: "ready"; report: Report }
 
-/** Creates the report of a session and shows it in a dialog. */
-export function useReport(project: string, sessionId: string): Report {
-  const [open, setOpen] = useState(false)
-  const [result, setResult] = useState<ExportResult | null>(null)
+export function useReport({ project, sessionId, reportId }: ReportLink): { state: ReportState; retry: () => void } {
+  const [state, setState] = useState<ReportState>({ status: "loading" })
+  const [attempt, setAttempt] = useState(0)
 
-  const create = async () => {
-    setOpen(true)
-    setResult(null)
-    try {
-      setResult(await api.exportSession(project, sessionId))
-    } catch (e) {
-      toastError(getTexts(exportTexts).createFailed, e)
-      setOpen(false)
-    }
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .report(project, sessionId, reportId, controller.signal)
+      .then((report) => {
+        if (!controller.signal.aborted) setState({ status: "ready", report })
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setState({ status: "error", reason: errorReason(e) })
+      })
+    return () => controller.abort()
+  }, [project, sessionId, reportId, attempt])
+
+  const retry = () => {
+    setState({ status: "loading" })
+    setAttempt((n) => n + 1)
   }
 
-  return { open, setOpen, result, create }
+  return { state, retry }
 }

@@ -20,12 +20,11 @@ from bruno_converser.session import ConversationSession, clean_persona_name
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
 from bruno_populator.pipeline.context import PipelineContext
+from converse_ui.reports import ReportStore, describe_report
 from converse_ui.store import ProjectStore, now_iso
 from paths import SOURCES_DIR_NAME, STAGED_SOURCES_DIR_NAME
 
 logger = get_logger("converse_ui.service")
-
-REPORT_FILENAME = "conversation_report.md"
 
 # Converse.yml is a single shared file that gets rewritten per request, so only one
 # Bruno converse call may run at a time across all projects and sessions.
@@ -59,6 +58,7 @@ class ChatService:
 
     def __init__(self, store: ProjectStore, runner: MessageSender | None = None):
         self.store = store
+        self.reports = ReportStore(store)
         self._runner = runner
         # Sessions in which a persona is answering. Saving the answer would bring a deleted session back.
         self._answering: set[str] = set()
@@ -207,20 +207,14 @@ class ChatService:
                 return candidate
         raise BrunoPopulatorError(f"Source document '{filename}' not found in project '{project}'.")
 
-    def export(self, project: str, session_id: str) -> dict[str, Any]:
-        """Generate the Markdown conversation report inside the session folder."""
+    def create_report(self, project: str, session_id: str) -> dict[str, Any]:
+        """Generate a Markdown report of the conversation so far."""
         session = self.store.load_session(project, session_id)
         conversation = self._build_conversation(project, session_id)
         conversation.history = self._to_history(session["messages"])
-        report_path = self.store.session_dir(project, session_id) / REPORT_FILENAME
-        out_path = generate_conversation_report(conversation, runner=self.runner, filename=str(report_path))
-        return {"path": str(out_path), "markdown": Path(out_path).read_text(encoding="utf-8")}
-
-    def report_path(self, project: str, session_id: str) -> Path:
-        path = self.store.session_dir(project, session_id) / REPORT_FILENAME
-        if not path.exists():
-            raise BrunoPopulatorError("No exported report found for this session yet.")
-        return path
+        path = self.reports.new_path(project, session_id)
+        generate_conversation_report(conversation, runner=self.runner, filename=str(path))
+        return describe_report(path)
 
 
 def strip_mentions(text: str, names: list[str]) -> str:

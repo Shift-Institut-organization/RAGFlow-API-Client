@@ -276,6 +276,18 @@ body {
   text-underline-offset: 2px;
 }
 
+.report-body h1 {
+  font-size: 1.5rem;
+}
+.report-body h2 {
+  margin-top: 1.75em;
+  font-size: 1.2rem;
+}
+.report-body h3 {
+  margin-top: 1.75em;
+  font-size: 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
