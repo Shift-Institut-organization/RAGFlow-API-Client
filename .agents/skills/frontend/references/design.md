@@ -33,6 +33,8 @@ Use theme colors, not fixed ones. They are defined in `ui/src/index.css`.
 | `text-red-800`, `border-red-200` | `text-destructive`, `border-destructive/30` |
 | `hover:bg-slate-50` | `hover:bg-muted/60` |
 
+- The main color (`primary`) is the red of the Shift logo, `#a03140`. Use it for the main button and highlights only. Greys have a slight warm tint.
+- Errors and delete buttons (`destructive`) are orange, so they can't be mistaken for the main button.
 - A new color is a variable in `index.css`, not a value in a component. It needs a value for light (`:root`) and dark (`.dark`).
 - Dark mode works through these variables, so components don't need `dark:` classes.
 - **Exception:** persona colors are data. They come from `lib/personas.ts` (values in `index.css`) and are set with `style={{ color: persona.color.fg }}`. No other inline styles, except values calculated at runtime.
