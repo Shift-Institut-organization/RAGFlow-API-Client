@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
@@ -23,7 +23,7 @@ UI_DIST_DIR = PROJECT_ROOT / "ui" / "dist"
 
 class SendMessageRequest(BaseModel):
     content: str
-    mentions: list[str] = Field(default_factory=list)
+    persona: str | None = None
 
 
 def _open_with_default_app(path: Path) -> None:
@@ -73,7 +73,7 @@ def create_app(store: ProjectStore | None = None, runner: MessageSender | None =
     @app.post("/api/projects/{project}/sessions/{session_id}/messages")
     def send_message(project: str, session_id: str, body: SendMessageRequest) -> StreamingResponse:
         # Validate eagerly so bad requests fail with a normal HTTP error instead of a broken stream
-        events = service.send(project, session_id, body.content, body.mentions)
+        events = service.send(project, session_id, body.content, body.persona)
         first_event = next(events)
 
         def stream():

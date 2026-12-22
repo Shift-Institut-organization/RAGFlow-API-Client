@@ -35,3 +35,10 @@ describe("parseLink", () => {
     expect(parseLink(href)).toEqual(link)
   })
 })
+
+it("puts the recipient in front of the message", () => {
+  const [sandra] = makePersonaViews("Sandra Keller")
+  const markdown = (content: string) => toMarkdown(makeMessage({ content, to: "sandra_keller" }), [sandra])
+  expect(markdown("Why?")).toBe("[@Sandra Keller](#mention-sandra_keller) Why?")
+  expect(markdown("- one\n- two")).toBe("[@Sandra Keller](#mention-sandra_keller)\n\n- one\n- two")
+})

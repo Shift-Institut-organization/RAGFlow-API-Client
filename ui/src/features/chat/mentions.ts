@@ -16,7 +16,6 @@ export interface TextEdit {
 export const mentionOptionId = (listId: string, index: number) => `${listId}-${index}`
 
 const tag = (persona: PersonaView) => `@${persona.name}`
-const needsSpaceAfter = (text: string) => text.length > 0 && !/\s$/.test(text)
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
@@ -24,29 +23,19 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 export function replaceMentions(
   text: string,
   personas: PersonaView[],
-  replacement: (persona: PersonaView) => string,
+  replacement: (persona: PersonaView, position: number) => string,
 ): string {
   if (personas.length === 0) return text
   // Longest names first, so "@Anna Meier" is not read as "@Anna"
   const byLength = [...personas].sort((a, b) => b.name.length - a.name.length)
   const pattern = new RegExp(byLength.map((p) => escapeRegExp(tag(p))).join("|"), "g")
-  return text.replace(pattern, (match) => {
+  return text.replace(pattern, (match, position: number) => {
     const persona = byLength.find((p) => tag(p) === match)
-    return persona ? replacement(persona) : match
+    return persona ? replacement(persona, position) : match
   })
 }
 
-/** Personas tagged with "@Name" in the text, in order of first appearance. */
-export function extractMentions(text: string, personas: PersonaView[]): string[] {
-  const keys = new Set<string>()
-  replaceMentions(text, personas, (p) => {
-    keys.add(p.key)
-    return ""
-  })
-  return [...keys]
-}
-
-/** Tags are removed before the text reaches a persona, so a message with only tags has nothing to send. */
+/** Tags only choose who answers, so a message with only tags has nothing to send. */
 export function hasTextBesidesMentions(text: string, personas: PersonaView[]): boolean {
   return /[^\s,;:]/.test(replaceMentions(text, personas, () => ""))
 }
@@ -57,36 +46,51 @@ export function findMentionQuery(text: string, caret: number, personas: PersonaV
   if (!match) return null
   const query = match[1]
   // Spaces are fine ("@Dr. Tho") as long as a name still starts like this
-  const isName = personas.some((p) => p.name.toLowerCase().startsWith(query.toLowerCase()))
-  if (/\s/.test(query) && !isName) return null
+  if (/\s/.test(query) && !personas.some((p) => startsWith(p, query))) return null
   return { start: caret - query.length - 1, query }
 }
 
-/** Personas whose name or role contains the query and who are not tagged yet. */
-export function suggestPersonas(query: string, text: string, personas: PersonaView[]): PersonaView[] {
+const startsWith = (persona: PersonaView, query: string) => persona.name.toLowerCase().startsWith(query.toLowerCase())
+
+/** True while the tag at the caret can still become a longer name: "@Anna" could become "@Anna Meier". */
+export function isTagUnfinished(text: string, caret: number, personas: PersonaView[]): boolean {
+  const mention = findMentionQuery(text, caret, personas)
+  if (!mention) return false
+  return personas.some((p) => p.name.length > mention.query.length && startsWith(p, mention.query))
+}
+
+/** Personas whose name or role contains the query. */
+export function suggestPersonas(query: string, personas: PersonaView[]): PersonaView[] {
   const search = query.toLowerCase()
-  const tagged = extractMentions(text, personas)
-  return personas.filter(
-    (p) => !tagged.includes(p.key) && (p.name.toLowerCase().includes(search) || p.role.toLowerCase().includes(search)),
-  )
+  return personas.filter((p) => p.name.toLowerCase().includes(search) || p.role.toLowerCase().includes(search))
 }
 
-/** Replaces the text from `start` to `end` with a tag. Each persona can be tagged only once. */
-export function insertMention(
+/** Removes the text from `start` to `end`, and the space or comma that would be left over. */
+export function cutOut(text: string, start: number, end: number, caret: number): TextEdit {
+  let before = text.slice(0, start)
+  let after = text.slice(end)
+  if (!before.trim()) after = after.replace(/^[,:;]?\s*/, "")
+  else if (/^[\s,.;:!?]/.test(after)) before = before.replace(/ $/, "")
+  const next = before + after
+  const fromEnd = text.length - Math.max(caret, end)
+  return { text: next, caret: caret <= start ? Math.min(caret, before.length) : Math.max(0, next.length - fromEnd) }
+}
+
+/** Takes all tags out of the text. The last one decides who answers. Null if there is none. */
+export function takeMention(
   text: string,
-  { start, end }: { start: number; end: number },
-  persona: PersonaView,
+  caret: number,
   personas: PersonaView[],
-): TextEdit {
-  const before = text.slice(0, start)
-  const alreadyTagged = extractMentions(text, personas).includes(persona.key)
-  const insert = alreadyTagged ? "" : `${needsSpaceAfter(before) ? " " : ""}${tag(persona)} `
-  return { text: before + insert + text.slice(end), caret: before.length + insert.length }
-}
-
-/** Starts a new tag at the caret. */
-export function insertAt(text: string, caret: number): TextEdit {
-  const before = text.slice(0, caret)
-  const insert = needsSpaceAfter(before) ? " @" : "@"
-  return { text: before + insert + text.slice(caret), caret: caret + insert.length }
+): (TextEdit & { persona: PersonaView }) | null {
+  const found: { persona: PersonaView; start: number }[] = []
+  replaceMentions(text, personas, (persona, start) => {
+    found.push({ persona, start })
+    return ""
+  })
+  const last = found.pop()
+  if (!last) return null
+  const { persona, start } = last
+  const rest = cutOut(text, start, start + tag(persona).length, caret)
+  const earlier = takeMention(rest.text, rest.caret, personas)
+  return { ...(earlier ?? rest), persona }
 }

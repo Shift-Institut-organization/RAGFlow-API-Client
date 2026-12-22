@@ -13,7 +13,7 @@ export interface Conversation {
   typing: string | null
   /** Errors of the current round */
   notices: Notice[]
-  /** True from sending until all personas have answered */
+  /** True from sending until the persona has answered */
   busy: boolean
 }
 

@@ -3,31 +3,39 @@ import { useState, type KeyboardEvent } from "react"
 import { findMentionQuery, suggestPersonas, type MentionQuery } from "@/features/chat/mentions"
 import type { PersonaView } from "@/lib/personas"
 
+/** Opened with the @ button, or by typing a tag. */
+type OpenList = { typed: MentionQuery | null }
+
 interface MentionSuggestions {
   suggestions: PersonaView[]
   highlighted: number
   highlight: (index: number) => void
   /** Opens or closes the list, depending on whether the caret is in a tag. */
   update: (text: string, caret: number) => void
+  /** Opens the list with all personas, or closes it. */
+  toggle: () => void
   close: () => void
   pick: (persona: PersonaView) => void
   /** Returns true if the key was used for the list. */
   onKeyDown: (event: KeyboardEvent) => boolean
 }
 
-/** Suggestions while a tag is typed. `onPick` gets the persona and what was typed of the tag. */
+/** List to choose who answers. `onPick` gets the persona and what was typed of the tag, if anything. */
 export function useMentionSuggestions(
-  text: string,
   personas: PersonaView[],
-  onPick: (persona: PersonaView, mention: MentionQuery) => void,
+  onPick: (persona: PersonaView, typed: MentionQuery | null) => void,
 ): MentionSuggestions {
-  const [mention, setMention] = useState<MentionQuery | null>(null)
+  const [list, setList] = useState<OpenList | null>(null)
   const [highlighted, setHighlighted] = useState(0)
-  const suggestions = mention ? suggestPersonas(mention.query, text, personas) : []
+  const suggestions = list ? suggestPersonas(list.typed?.query ?? "", personas) : []
 
-  const close = () => setMention(null)
+  const show = (next: OpenList | null) => {
+    setList(next)
+    setHighlighted(0)
+  }
+  const close = () => show(null)
   const pick = (persona: PersonaView) => {
-    if (mention) onPick(persona, mention)
+    onPick(persona, list?.typed ?? null)
     close()
   }
   const move = (step: number) =>
@@ -45,10 +53,11 @@ export function useMentionSuggestions(
     suggestions,
     highlighted,
     highlight: setHighlighted,
-    update: (nextText, caret) => {
-      setMention(findMentionQuery(nextText, caret, personas))
-      setHighlighted(0)
+    update: (text, caret) => {
+      const typed = findMentionQuery(text, caret, personas)
+      show(typed && { typed })
     },
+    toggle: () => show(list ? null : { typed: null }),
     close,
     pick,
     onKeyDown: (event) => {

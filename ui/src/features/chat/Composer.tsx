@@ -1,16 +1,16 @@
 import { AtSign, CornerDownLeft, SendHorizontal } from "lucide-react"
-import { useId, useImperativeHandle, type KeyboardEvent, type Ref } from "react"
+import { useId, useImperativeHandle, type ChangeEvent, type KeyboardEvent, type Ref } from "react"
 
 import { Button } from "@/components/ui/button"
 import { MentionList } from "@/features/chat/MentionList"
 import {
-  extractMentions,
+  cutOut,
   hasTextBesidesMentions,
-  insertAt,
-  insertMention,
+  isTagUnfinished,
   mentionOptionId,
+  takeMention,
 } from "@/features/chat/mentions"
-import { Recipients } from "@/features/chat/Recipients"
+import { RecipientTag } from "@/features/chat/RecipientTag"
 import { chatTexts } from "@/features/chat/texts"
 import { useComposerText } from "@/features/chat/useComposerText"
 import { useMentionSuggestions } from "@/features/chat/useMentionSuggestions"
@@ -18,56 +18,60 @@ import type { PersonaView } from "@/lib/personas"
 import { useTexts } from "@/lib/settings"
 
 export interface ComposerHandle {
-  insertMention: (persona: PersonaView) => void
+  focus: () => void
 }
 
 interface ComposerProps {
   ref?: Ref<ComposerHandle>
   personas: PersonaView[]
-  /** Answers if nobody is tagged */
-  activePersona: string | null
+  /** Answers the message. Exactly one persona at a time. */
+  recipient: PersonaView | undefined
+  onRecipientChange: (persona: PersonaView) => void
   busy: boolean
   /** Resolves to false if the message was not accepted. Its text is then put back. */
-  onSend: (content: string, mentions: string[]) => Promise<boolean>
+  onSend: (content: string, recipient: PersonaView) => Promise<boolean>
 }
 
-export function Composer({ ref, personas, activePersona, busy, onSend }: ComposerProps) {
+export function Composer({ ref, personas, recipient, onRecipientChange, busy, onSend }: ComposerProps) {
   const t = useTexts(chatTexts)
   const { ref: fieldRef, text, setText, edit } = useComposerText()
-  const mentionList = useMentionSuggestions(text, personas, (persona, { start, query }) =>
-    edit((current) => insertMention(current, { start, end: start + 1 + query.length }, persona, personas)),
-  )
+  const mentionList = useMentionSuggestions(personas, (persona, typed) => {
+    onRecipientChange(persona)
+    fieldRef.current?.focus()
+    if (!typed) return
+    const end = typed.start + 1 + typed.query.length
+    edit((current) => cutOut(current, typed.start, end, end))
+  })
 
   const listId = useId()
   const listOpen = mentionList.suggestions.length > 0
+  const canSend = !busy && recipient !== undefined && hasTextBesidesMentions(text, personas)
 
-  const mentions = extractMentions(text, personas)
-  const recipients = (mentions.length > 0 ? mentions : [activePersona])
-    .map((key) => personas.find((p) => p.key === key))
-    .filter((p) => p !== undefined)
-  const canSend = !busy && hasTextBesidesMentions(text, personas)
+  useImperativeHandle(ref, () => ({ focus: () => fieldRef.current?.focus() }))
 
-  useImperativeHandle(ref, () => ({
-    insertMention: (persona) => {
-      edit((current, caret) => insertMention(current, { start: caret, end: caret }, persona, personas))
-      mentionList.close()
-    },
-  }))
-
-  const startMention = () =>
-    edit((current, caret) => {
-      const next = insertAt(current, caret)
-      mentionList.update(next.text, next.caret)
-      return next
-    })
+  // A finished "@Name" leaves the text and becomes the recipient
+  const onChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
+    const { value, selectionStart: caret } = event.target
+    const mention = isTagUnfinished(value, caret, personas) ? null : takeMention(value, caret, personas)
+    if (!mention) {
+      setText(value)
+      mentionList.update(value, caret)
+      return
+    }
+    onRecipientChange(mention.persona)
+    edit(() => mention)
+    mentionList.close()
+  }
 
   const submit = async () => {
     if (!canSend) return
-    const content = text.trim()
+    const mention = takeMention(text, text.length, personas)
+    if (mention) onRecipientChange(mention.persona)
+    const content = (mention?.text ?? text).trim()
     setText("")
     fieldRef.current?.focus()
     mentionList.close()
-    const accepted = await onSend(content, mentions)
+    const accepted = await onSend(content, mention?.persona ?? recipient)
     if (!accepted) edit((typedSince) => putBack(content, typedSince))
   }
 
@@ -92,34 +96,38 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Compose
           />
         )}
         <div className="rounded-xl border bg-card shadow-sm transition-shadow focus-within:border-ring/60 focus-within:shadow-md">
-          <Recipients personas={recipients} />
-          <textarea
-            ref={fieldRef}
-            value={text}
-            rows={1}
-            autoFocus
-            placeholder={t.placeholder}
-            aria-label={t.message}
-            aria-autocomplete="list"
-            aria-controls={listOpen ? listId : undefined}
-            aria-activedescendant={listOpen ? mentionOptionId(listId, mentionList.highlighted) : undefined}
-            onChange={(e) => {
-              setText(e.target.value)
-              mentionList.update(e.target.value, e.target.selectionStart)
-            }}
-            onKeyDown={onKeyDown}
-            onClick={(e) => mentionList.update(text, e.currentTarget.selectionStart)}
-            onBlur={mentionList.close}
-            className="block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[14.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
-          />
+          <div className="flex items-start gap-2 px-3.5 pt-3 pb-1">
+            {recipient && <RecipientTag persona={recipient} />}
+            <textarea
+              ref={fieldRef}
+              value={text}
+              rows={1}
+              autoFocus
+              placeholder={t.placeholder}
+              aria-label={t.message}
+              aria-autocomplete="list"
+              aria-controls={listOpen ? listId : undefined}
+              aria-activedescendant={listOpen ? mentionOptionId(listId, mentionList.highlighted) : undefined}
+              onChange={onChange}
+              onKeyDown={onKeyDown}
+              onClick={(e) => mentionList.update(text, e.currentTarget.selectionStart)}
+              onBlur={mentionList.close}
+              className="block min-w-0 flex-1 resize-none bg-transparent text-[14.5px] leading-relaxed outline-none placeholder:text-muted-foreground"
+            />
+          </div>
           <div className="flex items-center justify-between px-2 pb-2">
             <Button
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground"
-              title={t.tagParticipant}
-              aria-label={t.tagParticipant}
-              onClick={startMention}
+              title={t.choosePersona}
+              aria-label={t.choosePersona}
+              aria-expanded={listOpen}
+              onMouseDown={(e) => e.preventDefault()} // leaving the field would close the list
+              onClick={() => {
+                fieldRef.current?.focus()
+                mentionList.toggle()
+              }}
             >
               <AtSign className="size-4" />
             </Button>

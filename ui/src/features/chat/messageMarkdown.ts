@@ -4,6 +4,8 @@ import type { PersonaView } from "@/lib/personas"
 
 const CITATION_PREFIX = "#cite-"
 const MENTION_PREFIX = "#mention-"
+/** Lists, headings, quotes, tables and code only work at the start of a line. */
+const STARTS_WITH_BLOCK = /^\s*([-*+] |\d+[.)] |#|>|\||```)/
 
 /** Adjacent citations like "[ID:0][ID:1]" become one link "#cite-0,1". */
 function linkCitations(text: string): string {
@@ -17,7 +19,11 @@ function linkCitations(text: string): string {
 export function toMarkdown(message: ChatMessage, personas: PersonaView[]): string {
   const text = linkCitations(message.content)
   if (message.role !== "user") return text
-  return replaceMentions(text, personas, (p) => `[@${p.name}](${MENTION_PREFIX}${p.key})`)
+  const link = (p: PersonaView) => `[@${p.name}](${MENTION_PREFIX}${p.key})`
+  const recipient = personas.find((p) => p.key === message.to)
+  // Messages from before there was exactly one recipient have their tags in the text
+  if (!recipient) return replaceMentions(text, personas, link)
+  return link(recipient) + (STARTS_WITH_BLOCK.test(text) ? "\n\n" : " ") + text
 }
 
 export type MessageLink =

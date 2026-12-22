@@ -27,7 +27,7 @@ async function sendHello(session: Session = makeSession()) {
   vi.spyOn(api, "session").mockResolvedValue(session)
   const stream = deferred<void>()
   let emit: (event: ChatEvent) => void = () => {}
-  vi.spyOn(api, "sendMessage").mockImplementation((_project, _id, _content, _mentions, onEvent) => {
+  vi.spyOn(api, "sendMessage").mockImplementation((_project, _id, _content, _persona, onEvent) => {
     emit = onEvent
     return stream.promise
   })
@@ -71,17 +71,12 @@ describe("ChatView", () => {
     expect(screen.queryByText(/is typing/)).not.toBeInTheDocument()
   })
 
-  it("keeps going when one persona can't reply", async () => {
+  it("shows when a persona can't reply", async () => {
     const chat = await sendHello()
     chat.receive({ type: "message", message: makeMessage() })
     chat.receive({ type: "error", persona: "sandra_keller", error: "Model not available" })
-    chat.receive({
-      type: "message",
-      message: makeMessage({ id: "message-2", role: "assistant", persona: "martin_albrecht", content: "I agree." }),
-    })
     expect(screen.getByText("Sandra Keller could not reply")).toBeInTheDocument()
     expect(screen.getByText("Model not available")).toBeInTheDocument()
-    expect(screen.getByText("I agree.")).toBeInTheDocument()
   })
 
   it("refreshes the session list when all answers are in", async () => {
@@ -119,7 +114,22 @@ describe("ChatView", () => {
     const chat = await sendHello()
     chat.receive({ type: "message", message: makeMessage() })
     await chat.fail("network error")
-    expect(await screen.findByText("The connection was lost while the personas were answering")).toBeInTheDocument()
+    expect(await screen.findByText("The connection was lost while the persona was answering")).toBeInTheDocument()
     expect(screen.getByRole("textbox")).toHaveValue("")
+  })
+
+  it("lets exactly one persona answer: the one clicked last", async () => {
+    vi.spyOn(api, "session").mockResolvedValue(makeSession({ messages: [makeMessage()] }))
+    const send = vi.spyOn(api, "sendMessage").mockResolvedValue()
+    const { user } = renderChat()
+    const field = await screen.findByRole("textbox")
+    await user.click(screen.getByRole("button", { name: /Martin Albrecht/ }))
+    await user.click(screen.getByRole("button", { name: /Sandra Keller/ }))
+    await user.click(screen.getByRole("button", { name: /Martin Albrecht/ }))
+    expect(field).toHaveValue("")
+    expect(screen.getByRole("button", { pressed: true })).toHaveTextContent("Martin Albrecht")
+
+    await user.keyboard("Agree?{Enter}")
+    expect(send).toHaveBeenCalledExactlyOnceWith("demo", "session-1", "Agree?", "martin_albrecht", expect.any(Function))
   })
 })

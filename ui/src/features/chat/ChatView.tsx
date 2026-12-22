@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react"
-import { useRef, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 import { ChatHeader } from "@/features/chat/ChatHeader"
 import { Composer, type ComposerHandle } from "@/features/chat/Composer"
@@ -25,7 +25,11 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
   const t = useTexts(chatTexts)
   const { state, send, retry } = useConversation(project, sessionId, onSessionChanged)
   const composerRef = useRef<ComposerHandle>(null)
-  const mention = (persona: PersonaView) => composerRef.current?.insertMention(persona)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const choose = (persona: PersonaView) => {
+    setChosen(persona.key)
+    composerRef.current?.focus()
+  }
 
   if (state.status === "loading") {
     return (
@@ -40,6 +44,8 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
 
   const { session, typing, notices, busy } = state.conversation
   const hasMessages = session.messages.length > 0
+  // Until someone else is chosen, the persona that answered last keeps answering
+  const recipient = personas.find((p) => p.key === (chosen ?? session.active_persona))
 
   return (
     <div className="flex min-w-0 flex-1">
@@ -50,22 +56,18 @@ export function ChatView({ project, sessionId, personas, onSessionChanged, expor
         {hasMessages ? (
           <MessageList project={project} messages={session.messages} personas={personas} typing={typing} notices={notices} />
         ) : (
-          <EmptyConversation personas={personas} onPick={mention} />
+          <EmptyConversation personas={personas} recipient={recipient} onPick={choose} />
         )}
         <Composer
           ref={composerRef}
           personas={personas}
-          activePersona={session.active_persona}
+          recipient={recipient}
+          onRecipientChange={(persona) => setChosen(persona.key)}
           busy={busy}
-          onSend={send}
+          onSend={(content, persona) => send(content, persona.key)}
         />
       </main>
-      <ParticipantsPanel
-        personas={personas}
-        activePersona={session.active_persona}
-        typing={typing}
-        onMention={mention}
-      />
+      <ParticipantsPanel personas={personas} recipient={recipient} typing={typing} onPick={choose} />
     </div>
   )
 }

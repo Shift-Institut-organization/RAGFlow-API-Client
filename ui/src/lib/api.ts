@@ -34,7 +34,8 @@ export interface ChatMessage {
   content: string
   timestamp: string
   persona?: string
-  mentions?: string[]
+  /** Who the user asked. Missing in older messages, which have "@Name" in their text. */
+  to?: string
   turn_file?: string
   /** Cited RAGFlow chunks, keyed by the n in "[ID:n]" */
   references?: Record<string, Reference>
@@ -109,20 +110,20 @@ export const api = {
   revealExport: (project: string, id: string) => post<{ path: string }>(`${sessionUrl(project, id)}/export/reveal`),
 
   /**
-   * Sends a message and passes on the events as personas reply.
-   * Can't be cancelled on purpose: the backend would stop, and the remaining personas would never answer.
+   * Sends a message and passes on the events until the persona has answered.
+   * Can't be cancelled on purpose: the backend would stop, and the answer would be lost.
    */
   async sendMessage(
     project: string,
     id: string,
     content: string,
-    mentions: string[],
+    persona: string,
     onEvent: (event: ChatEvent) => void,
   ): Promise<void> {
     const res = await fetchOk(`${sessionUrl(project, id)}/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content, mentions }),
+      body: JSON.stringify({ content, persona }),
     })
     if (!res.body) throw new Error(`${res.status} ${res.statusText}`)
     await readNdjson(res.body, (event) => onEvent(event as ChatEvent))

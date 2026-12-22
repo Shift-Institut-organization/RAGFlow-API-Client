@@ -4,7 +4,7 @@ const en = {
 
   loadFailed: "The session could not be loaded",
   sendFailed: "The message could not be sent",
-  repliesInterrupted: "The connection was lost while the personas were answering",
+  repliesInterrupted: "The connection was lost while the persona was answering",
   somethingWentWrong: "Something went wrong",
   couldNotReply: (name: string) => `${name} could not reply`,
   isTyping: "is typing",
@@ -13,21 +13,17 @@ const en = {
   message: "Message",
 
   emptyTitle: "Start the discussion",
-  /** The "@" is shown highlighted between these two parts. */
-  emptyHintBeforeAt: "Tag one or more participants with",
-  emptyHintAfterAt:
-    " to ask them directly. Without a tag, the last addressed persona keeps the conversation going.",
+  emptyHint: "Choose who should answer. You can change this at any time, for example by typing @ and a name.",
 
-  tagParticipant: "Tag a participant",
-  replying: "Replying",
-  repliesInOrder: "Replies in order from",
-  placeholder: "Write a message…  Type @ to tag a participant",
+  choosePersona: "Choose who answers",
+  answers: (name: string) => `${name} answers`,
+  placeholder: "Write a message…",
   keyboardHint: "to send · Shift + Enter for new line",
   send: "Send",
 
   participants: (count: number) => `Participants · ${count}`,
-  participantsHint: "Click a persona to tag them in your message.",
-  active: "ACTIVE",
+  participantsHint: "The selected persona answers your next message.",
+  active: "SELECTED",
 
   source: (label: number) => `Source ${label}`,
   sources: "Sources",
@@ -46,7 +42,7 @@ const de: typeof en = {
 
   loadFailed: "Die Sitzung konnte nicht geladen werden",
   sendFailed: "Die Nachricht konnte nicht gesendet werden",
-  repliesInterrupted: "Die Verbindung wurde unterbrochen, während die Personas geantwortet haben",
+  repliesInterrupted: "Die Verbindung wurde unterbrochen, während die Persona geantwortet hat",
   somethingWentWrong: "Etwas ist schiefgelaufen",
   couldNotReply: (name) => `${name} konnte nicht antworten`,
   isTyping: "schreibt",
@@ -55,20 +51,18 @@ const de: typeof en = {
   message: "Nachricht",
 
   emptyTitle: "Diskussion starten",
-  emptyHintBeforeAt: "Erwähnen Sie eine oder mehrere Personas mit",
-  emptyHintAfterAt:
-    ", um sie direkt zu fragen. Ohne Erwähnung antwortet die Persona, die zuletzt angesprochen wurde.",
+  emptyHint:
+    "Wählen Sie, wer antworten soll. Das können Sie jederzeit ändern, zum Beispiel mit @ und einem Namen.",
 
-  tagParticipant: "Persona erwähnen",
-  replying: "Es antwortet",
-  repliesInOrder: "Es antworten nacheinander",
-  placeholder: "Nachricht schreiben…  Mit @ eine Persona erwähnen",
+  choosePersona: "Auswählen, wer antwortet",
+  answers: (name) => `${name} antwortet`,
+  placeholder: "Nachricht schreiben…",
   keyboardHint: "zum Senden · Umschalt + Enter für neue Zeile",
   send: "Senden",
 
   participants: (count) => `Teilnehmende · ${count}`,
-  participantsHint: "Klicken Sie auf eine Persona, um sie in Ihrer Nachricht zu erwähnen.",
-  active: "AKTIV",
+  participantsHint: "Die ausgewählte Persona beantwortet Ihre nächste Nachricht.",
+  active: "AUSGEWÄHLT",
 
   source: (label) => `Quelle ${label}`,
   sources: "Quellen",

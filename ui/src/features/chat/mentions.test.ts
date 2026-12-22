@@ -1,36 +1,17 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  extractMentions,
+  cutOut,
   findMentionQuery,
   hasTextBesidesMentions,
-  insertAt,
-  insertMention,
+  isTagUnfinished,
   suggestPersonas,
+  takeMention,
 } from "@/features/chat/mentions"
 import { makePersonaViews } from "@/test/factories"
 
 const personas = makePersonaViews("Sandra Keller", "Martin Albrecht", "Dr. Thomas Weigand")
-const [sandra] = personas
-
-describe("extractMentions", () => {
-  it("returns personas in the order they are tagged", () => {
-    expect(extractMentions("@Martin Albrecht and @Sandra Keller, agree?", personas)).toEqual([
-      "martin_albrecht",
-      "sandra_keller",
-    ])
-  })
-
-  it("does not mix up names that start the same", () => {
-    const similar = makePersonaViews("Anna", "Anna Meier")
-    expect(extractMentions("@Anna Meier why?", similar)).toEqual(["anna_meier"])
-    expect(extractMentions("@Anna Meier and @Anna", similar)).toEqual(["anna_meier", "anna"])
-  })
-
-  it("ignores names without @", () => {
-    expect(extractMentions("What did Sandra Keller say?", personas)).toEqual([])
-  })
-})
+const similar = makePersonaViews("Anna", "Anna Meier")
 
 describe("hasTextBesidesMentions", () => {
   it.each([
@@ -62,31 +43,53 @@ describe("findMentionQuery", () => {
 })
 
 describe("suggestPersonas", () => {
-  it("leaves out personas that are already tagged", () => {
-    expect(suggestPersonas("", "@Sandra Keller @", personas).map((p) => p.key)).toEqual([
-      "martin_albrecht",
-      "dr_thomas_weigand",
-    ])
+  it("finds personas by a part of their name", () => {
+    expect(suggestPersonas("KEL", personas).map((p) => p.key)).toEqual(["sandra_keller"])
+    expect(suggestPersonas("", personas)).toHaveLength(3)
   })
 })
 
-describe("insertMention", () => {
-  it("replaces what was typed of the tag", () => {
-    expect(insertMention("Hi @san, ok?", { start: 3, end: 7 }, sandra, personas)).toEqual({ text: "Hi @Sandra Keller , ok?", caret: 18 })
+describe("takeMention", () => {
+  const take = (text: string, from = personas) => {
+    const result = takeMention(text, text.length, from)
+    return result && [result.text, result.persona.key]
+  }
+
+  it.each([
+    ["@Martin Albrecht", ["", "martin_albrecht"]],
+    ["@Martin Albrecht, agree?", ["agree?", "martin_albrecht"]],
+    ["Hi @Martin Albrecht, agree?", ["Hi, agree?", "martin_albrecht"]],
+    ["Do you @Martin Albrecht agree?", ["Do you agree?", "martin_albrecht"]],
+    ["What did Sandra Keller say?", null],
+  ])("%j", (text, expected) => {
+    expect(take(text)).toEqual(expected)
   })
 
-  it("adds a space before the tag if needed", () => {
-    expect(insertMention("Hi", { start: 2, end: 2 }, sandra, personas)).toEqual({ text: "Hi @Sandra Keller ", caret: 18 })
+  it("keeps only the last of several personas", () => {
+    expect(take("@Martin Albrecht and @Sandra Keller agree?")).toEqual(["and agree?", "sandra_keller"])
   })
 
-  it("does not tag a persona twice", () => {
-    expect(insertMention("@Sandra Keller ", { start: 15, end: 15 }, sandra, personas)).toEqual({ text: "@Sandra Keller ", caret: 15 })
+  it("does not mix up names that start the same", () => {
+    expect(take("@Anna Meier why?", similar)).toEqual(["why?", "anna_meier"])
+    expect(take("@Anna why?", similar)).toEqual(["why?", "anna"])
   })
 })
 
-describe("insertAt", () => {
-  it("adds a space before the @ if needed", () => {
-    expect(insertAt("Hi", 2)).toEqual({ text: "Hi @", caret: 4 })
-    expect(insertAt("", 0)).toEqual({ text: "@", caret: 1 })
+describe("isTagUnfinished", () => {
+  it.each([
+    ["@Ann", true],
+    ["@Anna", true],
+    ["@Anna M", true],
+    ["@Anna w", false],
+    ["@Anna Meier", false],
+  ])("%j: %s", (text, expected) => {
+    expect(isTagUnfinished(text, text.length, similar)).toBe(expected)
+  })
+})
+
+describe("cutOut", () => {
+  it("keeps the caret where it was in the text", () => {
+    expect(cutOut("Hi @san, ok?", 3, 7, 7)).toEqual({ text: "Hi, ok?", caret: 2 })
+    expect(cutOut("@san ok?", 0, 4, 8)).toEqual({ text: "ok?", caret: 3 })
   })
 })

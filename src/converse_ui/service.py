@@ -84,74 +84,52 @@ class ChatService:
                 history.append({"role": "assistant", "persona": msg["persona"], "content": msg["content"]})
         return history
 
-    def resolve_targets(self, session: dict[str, Any], mentions: list[str], persona_keys: list[str]) -> list[str]:
-        """Return the ordered personas to answer: mentioned ones, else the currently active persona."""
-        targets: list[str] = []
-        for key in mentions:
-            if key not in persona_keys:
-                raise BrunoPopulatorError(f"Unknown persona '{key}'.")
-            if key not in targets:
-                targets.append(key)
-        return targets or [session["active_persona"]]
-
-    def send(self, project: str, session_id: str, content: str, mentions: list[str]) -> Iterator[dict[str, Any]]:
+    def send(
+        self, project: str, session_id: str, content: str, persona_key: str | None = None
+    ) -> Iterator[dict[str, Any]]:
         """
-        Run one conversation round and yield UI events as they happen.
+        Let one persona answer a message and yield UI events as they happen.
 
-        Every tagged persona answers in turn and sees the replies given before it in the same round.
-        RAGFlow expects the payload to end with a user message, so for the 2nd+ persona the user's
-        question is repeated after the earlier replies in the request payload (not in the transcript).
+        Without a persona, the one that was asked last answers.
         """
-        content = content.strip()
+        session = self.store.load_session(project, session_id)
+        personas = self.store.list_personas(project)
+        persona_key = persona_key or session["active_persona"]
+        if persona_key not in [p["key"] for p in personas]:
+            raise BrunoPopulatorError(f"Unknown persona '{persona_key}'.")
+
+        # @tags only choose who answers; personas never see them, so they don't start tagging too
+        tag_names = [p["name"] for p in personas]
+        content = strip_mentions(content, tag_names)
         if not content:
             raise BrunoPopulatorError("Message content cannot be empty.")
 
-        session = self.store.load_session(project, session_id)
-        personas = self.store.list_personas(project)
-        persona_keys = [p["key"] for p in personas]
-        targets = self.resolve_targets(session, mentions, persona_keys)
-
-        # @tags only route the message in the UI; personas never see them, so they don't start tagging too
-        tag_names = [p["name"] for p in personas]
-        llm_content = strip_mentions(content, tag_names)
-        if not llm_content:
-            raise BrunoPopulatorError("Message only contains tags. Please add some text.")
-
+        prior_messages = list(session["messages"])
         user_message = {
             "id": uuid.uuid4().hex,
             "role": "user",
             "content": content,
-            "mentions": targets if mentions else [],
+            "to": persona_key,
             "timestamp": now_iso(),
         }
-        if not any(m["role"] == "user" for m in session["messages"]):
-            session["title"] = self.store.title_from_message(llm_content)
-        session["messages"].append(user_message)
-        session["active_persona"] = targets[-1]
-        session["updated_at"] = now_iso()
-        self.store.save_session(session)
+        if not any(m["role"] == "user" for m in prior_messages):
+            session["title"] = self.store.title_from_message(content)
+        session["active_persona"] = persona_key
+        self._add_message(session, user_message)
         yield {"type": "message", "message": user_message}
+        yield {"type": "typing", "persona": persona_key}
 
         conversation = self._build_conversation(project, session_id)
-        user_idx = len(session["messages"]) - 1
-        for persona_key in targets:
-            yield {"type": "typing", "persona": persona_key}
-            # send_message appends the user question itself, so it is left out of the history here,
-            # unless earlier personas already replied in this round (then it must precede their replies).
-            prior = session["messages"][:user_idx]
-            round_replies = session["messages"][user_idx + 1 :]
-            conversation.history = self._to_history(
-                prior + [user_message] + round_replies if round_replies else prior, tag_names
-            )
-            conversation.set_active_persona(persona_key)
-            try:
-                with _CONVERSE_LOCK:
-                    answer = self.runner.send_message(conversation, llm_content)
-            except Exception as exc:
-                logger.error(f"Converse request for '{persona_key}' failed: {exc}", exc_info=True)
-                yield {"type": "error", "persona": persona_key, "error": str(exc)}
-                continue
-
+        # send_message appends the user question itself, so it is left out of the history here
+        conversation.history = self._to_history(prior_messages, tag_names)
+        conversation.set_active_persona(persona_key)
+        try:
+            with _CONVERSE_LOCK:
+                answer = self.runner.send_message(conversation, content)
+        except Exception as exc:
+            logger.error(f"Converse request for '{persona_key}' failed: {exc}", exc_info=True)
+            yield {"type": "error", "persona": persona_key, "error": str(exc)}
+        else:
             turn_count = sum(
                 1 for m in conversation.history if m.get("role") == "assistant" and m.get("persona") == persona_key
             )
@@ -164,12 +142,15 @@ class ChatService:
                 "turn_file": f"{persona_key}_message_{turn_count:02d}.json",
             }
             reply["references"] = self._cited_references(project, session_id, reply)
-            session["messages"].append(reply)
-            session["updated_at"] = now_iso()
-            self.store.save_session(session)
+            self._add_message(session, reply)
             yield {"type": "message", "message": reply}
 
         yield {"type": "done", "session": {k: v for k, v in session.items() if k != "messages"}}
+
+    def _add_message(self, session: dict[str, Any], message: dict[str, Any]) -> None:
+        session["messages"].append(message)
+        session["updated_at"] = message["timestamp"]
+        self.store.save_session(session)
 
     def _cited_references(self, project: str, session_id: str, reply: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """Map each '[ID:n]' cited in a reply to a compact description of the RAGFlow chunk it points to."""
@@ -234,6 +215,8 @@ class ChatService:
 
 def strip_mentions(text: str, names: list[str]) -> str:
     """Remove '@<persona name>' tags from a message and tidy up the whitespace/punctuation left behind."""
+    if not any(f"@{name}" in text for name in names):
+        return text.strip()
     # Longest names first so a shorter name never cuts into a longer overlapping one
     for name in sorted(names, key=len, reverse=True):
         text = re.sub(rf"@{re.escape(name)}[,:;]?", "", text)

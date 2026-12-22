@@ -106,7 +106,7 @@ switch (event.type) {
 - All requests go through `lib/api.ts`. No `fetch` in components or hooks.
 - One place turns a failed response into an `Error` with a readable message. That is `fetchOk` in `lib/api.ts`.
 - Build URLs with `encodeURIComponent`, as `api.ts` does.
-- **Never cancel `sendMessage`.** The backend would stop, and the remaining personas would never answer.
+- **Never cancel `sendMessage`.** The backend would stop, and the answer would be lost.
 - **Ignore or cancel outdated requests.** When the project or session changes, an old answer must not overwrite the new one. Pass an `AbortSignal`, or use a `cancelled` flag in the cleanup.
 - Load independent data at the same time, not one after the other.
 - After a change, update the state from the response or reload it. Never leave old data on screen.

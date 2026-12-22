@@ -13,18 +13,18 @@ interface MentionListProps {
   onPick: (persona: PersonaView) => void
 }
 
-/** Suggestions above the message field while a tag is typed. */
+/** Suggestions above the message field to choose who answers. */
 export function MentionList({ id, personas, highlighted, onHighlight, onPick }: MentionListProps) {
   const t = useTexts(chatTexts)
   return (
     <div
       id={id}
       role="listbox"
-      aria-label={t.tagParticipant}
+      aria-label={t.choosePersona}
       className="absolute bottom-full left-0 z-20 mb-2 w-80 overflow-hidden rounded-xl border bg-popover p-1 shadow-lg"
     >
       <div aria-hidden className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-        {t.tagParticipant}
+        {t.choosePersona}
       </div>
       {personas.map((p, index) => (
         <div

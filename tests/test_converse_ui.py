@@ -94,33 +94,45 @@ def test_create_session_requires_populated_project(data_root: Path):
     assert store.list_sessions("Ready Project")[0]["id"] == session["id"]
 
 
-def test_multi_mention_round_replies_sequentially_with_context(data_root: Path):
+def test_next_persona_sees_what_the_others_said(data_root: Path):
     store = ProjectStore(data_root)
     runner = RecordingRunner()
     service = ChatService(store, runner=runner)
     session = store.create_session("Ready Project")
 
-    events = list(
-        service.send("Ready Project", session["id"], "Your views?", ["persona_senior", "persona_dr_thomas_weber"])
-    )
+    events = list(service.send("Ready Project", session["id"], "Your view?", "persona_senior"))
+    list(service.send("Ready Project", session["id"], "Do you agree?", "persona_dr_thomas_weber"))
 
-    assert [e["type"] for e in events] == ["message", "typing", "message", "typing", "message", "done"]
+    assert [e["type"] for e in events] == ["message", "typing", "message", "done"]
     assert [persona for persona, _ in runner.calls] == ["persona_senior", "persona_dr_thomas_weber"]
-
-    # First persona just gets the question; second sees the first reply and the question again last
-    assert runner.calls[0][1] == [{"role": "user", "content": "Your views?", "files": []}]
+    assert runner.calls[0][1] == [{"role": "user", "content": "Your view?", "files": []}]
     second_payload = runner.calls[1][1]
     assert second_payload[1] == {
         "role": "assistant",
         "content": "[Persona: Senior:in (~65 Jahre)] answer from persona_senior",
     }
-    assert second_payload[-1]["role"] == "user"
+    assert second_payload[-1]["content"] == "Do you agree?"
 
     saved = store.load_session("Ready Project", session["id"])
-    assert [m["role"] for m in saved["messages"]] == ["user", "assistant", "assistant"]
+    assert [m["role"] for m in saved["messages"]] == ["user", "assistant", "user", "assistant"]
+    assert saved["messages"][2]["to"] == "persona_dr_thomas_weber"
     assert saved["active_persona"] == "persona_dr_thomas_weber"
-    assert saved["title"] == "Your views?"
+    assert saved["title"] == "Your view?"
     assert saved["messages"][1]["turn_file"] == "persona_senior_message_01.json"
+
+
+def test_failed_reply_is_reported_and_keeps_the_question(data_root: Path):
+    class FailingRunner:
+        def send_message(self, session: ConversationSession, user_input: str) -> str:
+            raise RuntimeError("Model not available")
+
+    store = ProjectStore(data_root)
+    session = store.create_session("Ready Project")
+    events = list(ChatService(store, runner=FailingRunner()).send("Ready Project", session["id"], "Hi"))
+
+    assert [e["type"] for e in events] == ["message", "typing", "error", "done"]
+    assert events[2]["error"] == "Model not available"
+    assert [m["content"] for m in store.load_session("Ready Project", session["id"])["messages"]] == ["Hi"]
 
 
 def test_untagged_message_goes_to_active_persona(data_root: Path):
@@ -129,8 +141,8 @@ def test_untagged_message_goes_to_active_persona(data_root: Path):
     service = ChatService(store, runner=runner)
     session = store.create_session("Ready Project")
 
-    list(service.send("Ready Project", session["id"], "Hi", ["persona_senior"]))
-    list(service.send("Ready Project", session["id"], "Follow-up", []))
+    list(service.send("Ready Project", session["id"], "Hi", "persona_senior"))
+    list(service.send("Ready Project", session["id"], "Follow-up"))
 
     assert [persona for persona, _ in runner.calls] == ["persona_senior", "persona_senior"]
     assert runner.calls[1][1][-1]["content"] == "Follow-up"
@@ -144,6 +156,7 @@ def test_strip_mentions_tidies_text():
         "Hallo und wie geht's"
     )
     assert strip_mentions("@Dr. Thomas Weber", names) == ""
+    assert strip_mentions("- a\n  - nested", names) == "- a\n  - nested"
 
 
 def test_tags_are_never_sent_to_personas(data_root: Path):
@@ -152,17 +165,24 @@ def test_tags_are_never_sent_to_personas(data_root: Path):
     service = ChatService(store, runner=runner)
     session = store.create_session("Ready Project")
 
-    list(service.send("Ready Project", session["id"], "@Dr. Thomas Weber Ihre Meinung?", ["persona_dr_thomas_weber"]))
-    list(service.send("Ready Project", session["id"], "@Senior:in (~65 Jahre) und Sie?", ["persona_senior"]))
+    list(service.send("Ready Project", session["id"], "@Dr. Thomas Weber Ihre Meinung?", "persona_dr_thomas_weber"))
+    list(service.send("Ready Project", session["id"], "@Senior:in (~65 Jahre) und Sie?", "persona_senior"))
 
     # Neither the current question nor earlier tagged history reaches the LLM with tags
     sent_user_texts = [m["content"] for _, payload in runner.calls for m in payload if m["role"] == "user"]
     assert sent_user_texts == ["Ihre Meinung?", "Ihre Meinung?", "und Sie?"]
     assert all("@" not in text for text in sent_user_texts)
 
-    # The transcript keeps the tags for display
-    saved = store.load_session("Ready Project", session["id"])
-    assert saved["messages"][0]["content"] == "@Dr. Thomas Weber Ihre Meinung?"
+
+def test_tags_in_older_messages_are_not_sent(data_root: Path):
+    store = ProjectStore(data_root)
+    runner = RecordingRunner()
+    session = store.create_session("Ready Project")
+    session["messages"] = [{"id": "1", "role": "user", "content": "@Dr. Thomas Weber Ihre Meinung?", "mentions": []}]
+    store.save_session(session)
+
+    list(ChatService(store, runner=runner).send("Ready Project", session["id"], "Und?"))
+    assert [m["content"] for m in runner.calls[0][1]] == ["Ihre Meinung?", "Und?"]
 
 
 def test_tag_only_message_is_rejected(data_root: Path):
@@ -170,7 +190,7 @@ def test_tag_only_message_is_rejected(data_root: Path):
     service = ChatService(store, runner=RecordingRunner())
     session = store.create_session("Ready Project")
     with pytest.raises(BrunoPopulatorError):
-        list(service.send("Ready Project", session["id"], "@Dr. Thomas Weber", ["persona_dr_thomas_weber"]))
+        list(service.send("Ready Project", session["id"], "@Dr. Thomas Weber", "persona_dr_thomas_weber"))
     assert store.load_session("Ready Project", session["id"])["messages"] == []
 
 
@@ -181,9 +201,9 @@ def test_sessions_never_share_history(data_root: Path):
     first = store.create_session("Ready Project")
     second = store.create_session("Ready Project")
 
-    list(service.send("Ready Project", first["id"], "Hi", ["persona_senior"]))
-    list(service.send("Ready Project", first["id"], "Again", []))
-    list(service.send("Ready Project", second["id"], "Hello", ["persona_senior"]))
+    list(service.send("Ready Project", first["id"], "Hi", "persona_senior"))
+    list(service.send("Ready Project", first["id"], "Again"))
+    list(service.send("Ready Project", second["id"], "Hello", "persona_senior"))
 
     # The follow-up in the first session carries its own history ...
     assert [m["content"] for m in runner.calls[1][1]] == ["Hi", "answer from persona_senior", "Again"]
@@ -196,7 +216,7 @@ def test_unknown_mention_is_rejected(data_root: Path):
     service = ChatService(store, runner=RecordingRunner())
     session = store.create_session("Ready Project")
     with pytest.raises(BrunoPopulatorError):
-        list(service.send("Ready Project", session["id"], "Hi", ["persona_nobody"]))
+        list(service.send("Ready Project", session["id"], "Hi", "persona_nobody"))
 
 
 def test_api_streams_round_as_ndjson(data_root: Path):
@@ -211,7 +231,7 @@ def test_api_streams_round_as_ndjson(data_root: Path):
     session = client.post("/api/projects/Ready Project/sessions").json()
     res = client.post(
         f"/api/projects/Ready Project/sessions/{session['id']}/messages",
-        json={"content": "Hello", "mentions": ["persona_senior"]},
+        json={"content": "Hello", "persona": "persona_senior"},
     )
     assert res.status_code == 200
     events = [json.loads(line) for line in res.text.splitlines() if line.strip()]
@@ -220,7 +240,7 @@ def test_api_streams_round_as_ndjson(data_root: Path):
 
     bad = client.post(
         f"/api/projects/Ready Project/sessions/{session['id']}/messages",
-        json={"content": "Hello", "mentions": ["persona_nobody"]},
+        json={"content": "Hello", "persona": "persona_nobody"},
     )
     assert bad.status_code == 400
     assert client.post("/api/projects/Empty Project/sessions").status_code == 400
@@ -263,7 +283,7 @@ def test_reply_stores_only_cited_references(data_root: Path):
     service = ChatService(store, runner=CitingRunner())
     session = store.create_session("Ready Project")
 
-    events = list(service.send("Ready Project", session["id"], "Takt?", ["persona_senior"]))
+    events = list(service.send("Ready Project", session["id"], "Takt?", "persona_senior"))
     reply = events[2]["message"]
 
     # [ID:9] has no chunk, [ID:1] was retrieved but never cited
@@ -278,7 +298,7 @@ def test_get_session_backfills_references_for_older_replies(data_root: Path):
     store = ProjectStore(data_root)
     service = ChatService(store, runner=CitingRunner())
     session = store.create_session("Ready Project")
-    list(service.send("Ready Project", session["id"], "Takt?", ["persona_senior"]))
+    list(service.send("Ready Project", session["id"], "Takt?", "persona_senior"))
 
     stored = store.load_session("Ready Project", session["id"])
     del stored["messages"][1]["references"]

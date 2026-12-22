@@ -1,15 +1,29 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 
 import { Composer } from "@/features/chat/Composer"
 import { makePersonaViews } from "@/test/factories"
 
 const personas = makePersonaViews("Sandra Keller", "Martin Albrecht")
+const [sandra, martin] = personas
 
 function setup({ busy = false, accepted = true } = {}) {
   const onSend = vi.fn(async () => accepted)
-  render(<Composer personas={personas} activePersona="sandra_keller" busy={busy} onSend={onSend} />)
+  function ComposerWithRecipient() {
+    const [recipient, setRecipient] = useState(sandra)
+    return (
+      <Composer
+        personas={personas}
+        recipient={recipient}
+        onRecipientChange={setRecipient}
+        busy={busy}
+        onSend={onSend}
+      />
+    )
+  }
+  render(<ComposerWithRecipient />)
   return { onSend, user: userEvent.setup(), field: screen.getByRole("textbox") }
 }
 
@@ -17,7 +31,7 @@ describe("Composer", () => {
   it("sends with Enter and clears the field", async () => {
     const { onSend, user, field } = setup()
     await user.type(field, "Hello{Enter}")
-    expect(onSend).toHaveBeenCalledExactlyOnceWith("Hello", [])
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("Hello", sandra)
     expect(field).toHaveValue("")
   })
 
@@ -41,14 +55,25 @@ describe("Composer", () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 
-  it("tags a persona with the keyboard", async () => {
+  it("changes who answers with the keyboard", async () => {
     const { onSend, user, field } = setup()
+    expect(screen.getByText("@Sandra Keller")).toBeInTheDocument()
     await user.type(field, "@mar{Enter}")
-    expect(field).toHaveValue("@Martin Albrecht ")
+    expect(field).toHaveValue("")
+    expect(screen.getByText("@Martin Albrecht")).toBeInTheDocument()
+    expect(screen.queryByText("@Sandra Keller")).not.toBeInTheDocument()
     expect(onSend).not.toHaveBeenCalled()
 
     await user.type(field, "agree?{Enter}")
-    expect(onSend).toHaveBeenCalledExactlyOnceWith("@Martin Albrecht agree?", ["martin_albrecht"])
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("agree?", martin)
+  })
+
+  it("moves a fully typed name in front of the message", async () => {
+    const { onSend, user, field } = setup()
+    await user.type(field, "@Martin Albrecht do you agree?")
+    expect(field).toHaveValue(" do you agree?")
+    await user.keyboard("{Enter}")
+    expect(onSend).toHaveBeenCalledExactlyOnceWith("do you agree?", martin)
   })
 
   it("picks another suggestion with the arrow keys", async () => {
@@ -58,15 +83,15 @@ describe("Composer", () => {
     expect(selected).toHaveTextContent("Martin Albrecht")
     expect(field).toHaveAttribute("aria-activedescendant", selected.id)
     await user.keyboard("{Enter}")
-    expect(field).toHaveValue("@Martin Albrecht ")
+    expect(screen.getByText("@Martin Albrecht")).toBeInTheDocument()
   })
 
   it("closes the suggestions with Escape", async () => {
     const { user, field } = setup()
     await user.type(field, "@")
-    expect(screen.getByText("Tag a participant")).toBeInTheDocument()
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
     await user.keyboard("{Escape}")
-    expect(screen.queryByText("Tag a participant")).not.toBeInTheDocument()
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
   })
 
   it("does not send a message that is only a tag", async () => {
@@ -83,12 +108,19 @@ describe("Composer", () => {
     expect(onSend).not.toHaveBeenCalled()
   })
 
-  it("starts a tag with the @ button", async () => {
+  it("opens and closes the list with the @ button, without changing the text", async () => {
     const { user, field } = setup()
     await user.type(field, "Hi")
-    await user.click(screen.getByRole("button", { name: "Tag a participant" }))
-    expect(field).toHaveValue("Hi @")
-    await user.click(await screen.findByRole("option", { name: /Martin Albrecht/ }))
-    expect(field).toHaveValue("Hi @Martin Albrecht ")
+    const button = screen.getByRole("button", { name: "Choose who answers" })
+    await user.click(button)
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
+    await user.click(button)
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument()
+
+    await user.click(button)
+    await user.click(screen.getByRole("option", { name: /Martin Albrecht/ }))
+    expect(field).toHaveValue("Hi")
+    expect(field).toHaveFocus()
+    expect(screen.getByText("@Martin Albrecht")).toBeInTheDocument()
   })
 })

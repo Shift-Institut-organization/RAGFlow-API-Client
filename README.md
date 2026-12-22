@@ -103,7 +103,7 @@ Both items are required:
 `python start_ui.py` serves the group-chat UI at http://127.0.0.1:8765. The project is chosen in the sidebar (no `.env` change needed). Every folder in `data/` whose `context_state.json` contains `created_chats` can be selected.
 
 - **Sessions** are stored per project in `data/<Project>/sessions/<id>/session.json`, with the raw per-turn RAGFlow responses in `turns/`.
-- **Tagging:** `@Persona` tags one or more participants, who reply in the order they were tagged. A message without a tag goes to the persona addressed last.
+- **Choosing who answers:** one persona answers each message. Click it in the sidebar, use the @ button, or type `@` and a name. It stays selected until you choose someone else.
 - **Export** writes `conversation_report.md` into the session folder and can open it directly.
 - `--mock` returns canned replies without calling RAGFlow, for UI work. `--rebuild` rebuilds the frontend.
 - **Frontend development:** run `python start_ui.py --api-only` and `npm run dev` in `ui/` (Vite proxies `/api`).

@@ -8,8 +8,8 @@ import { errorReason, toastError } from "@/lib/toastError"
 
 interface ConversationControls {
   state: ChatState
-  /** Resolves when all personas have answered. False if the message never reached the backend. */
-  send: (content: string, mentions: string[]) => Promise<boolean>
+  /** Resolves when the persona has answered. False if the message never reached the backend. */
+  send: (content: string, persona: string) => Promise<boolean>
   retry: () => void
 }
 
@@ -36,12 +36,12 @@ export function useConversation(project: string, sessionId: string, onSessionCha
     setAttempt((n) => n + 1)
   }
 
-  const send = async (content: string, mentions: string[]) => {
+  const send = async (content: string, persona: string) => {
     // The backend saves the message first and sends it back. From then on it must not be sent again.
     let accepted = false
     dispatch({ type: "sendStarted" })
     try {
-      await api.sendMessage(project, sessionId, content, mentions, (event) => {
+      await api.sendMessage(project, sessionId, content, persona, (event) => {
         if (event.type === "message") accepted = true
         dispatch({ type: "received", event })
       })

@@ -25,7 +25,7 @@ function streamOf(...chunks: Uint8Array[]): Response {
 async function receivedEvents(response: Response): Promise<ChatEvent[]> {
   fetchMock.mockResolvedValue(response)
   const events: ChatEvent[] = []
-  await api.sendMessage("demo", "session-1", "Hello", [], (event) => events.push(event))
+  await api.sendMessage("demo", "session-1", "Hello", "sandra_keller", (event) => events.push(event))
   return events
 }
 
@@ -48,13 +48,13 @@ describe("sendMessage", () => {
     expect(await receivedEvents(streamOf(bytes.slice(0, -1)))).toEqual([typing, answer])
   })
 
-  it("posts the text and the tagged personas", async () => {
+  it("posts the text and who should answer", async () => {
     fetchMock.mockResolvedValue(streamOf())
-    await api.sendMessage("my project", "session-1", "Hello", ["sandra_keller"], () => {})
+    await api.sendMessage("my project", "session-1", "Hello", "sandra_keller", () => {})
 
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toBe("/api/projects/my%20project/sessions/session-1/messages")
-    expect(JSON.parse(String(init?.body))).toEqual({ content: "Hello", mentions: ["sandra_keller"] })
+    expect(JSON.parse(String(init?.body))).toEqual({ content: "Hello", persona: "sandra_keller" })
   })
 
   it("fails with the reason given by the backend", async () => {
