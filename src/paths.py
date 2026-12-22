@@ -19,6 +19,7 @@ REQUIREMENTS_FILENAME = "requirements.md"
 SUMMARY_JSON_FILENAME = "summary.json"
 USER_FEATURES_FILENAME = "user_features.json"
 SOURCES_DIR_NAME = "sources"
+STAGED_SOURCES_DIR_NAME = "staged_sources"
 STEPS_DATA_DIR_NAME = "steps"
 
 # Logging paths

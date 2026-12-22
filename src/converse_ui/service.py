@@ -21,7 +21,7 @@ from bruno_populator.exceptions import BrunoPopulatorError
 from bruno_populator.logger import get_logger
 from bruno_populator.pipeline.context import PipelineContext
 from converse_ui.store import ProjectStore, now_iso
-from paths import SOURCES_DIR_NAME
+from paths import SOURCES_DIR_NAME, STAGED_SOURCES_DIR_NAME
 
 logger = get_logger("converse_ui.service")
 
@@ -203,12 +203,18 @@ class ChatService:
         return session
 
     def source_path(self, project: str, filename: str) -> Path:
-        """Resolve a source document of the project, refusing anything outside its sources folder."""
-        sources_dir = (self.store.project_dir(project) / SOURCES_DIR_NAME).resolve()
-        candidate = (sources_dir / filename).resolve()
-        if not candidate.is_relative_to(sources_dir) or not candidate.is_file():
-            raise BrunoPopulatorError(f"Source document '{filename}' not found in project '{project}'.")
-        return candidate
+        """
+        Resolve a source document of the project, refusing anything outside its source folders.
+
+        Large PDFs are uploaded to RAGFlow in parts, which only exist in the staged folder. Citations name
+        the part and count its pages, so the part itself has to be opened, not the original document.
+        """
+        for folder in (STAGED_SOURCES_DIR_NAME, SOURCES_DIR_NAME):
+            sources_dir = (self.store.project_dir(project) / folder).resolve()
+            candidate = (sources_dir / filename).resolve()
+            if candidate.is_relative_to(sources_dir) and candidate.is_file():
+                return candidate
+        raise BrunoPopulatorError(f"Source document '{filename}' not found in project '{project}'.")
 
     def export(self, project: str, session_id: str) -> dict[str, Any]:
         """Generate the Markdown conversation report inside the session folder."""

@@ -305,6 +305,18 @@ def test_source_endpoint_serves_pdf_inline_and_blocks_traversal(data_root: Path)
     assert client.get("/api/projects/Ready Project/sources/missing.pdf").status_code == 400
 
 
+def test_source_endpoint_serves_parts_of_split_pdfs(data_root: Path):
+    staged = data_root / "Ready Project" / "staged_sources"
+    staged.mkdir()
+    (staged / "studie_p021-040.pdf").write_bytes(b"%PDF-1.4 part")
+    client = TestClient(create_app(store=ProjectStore(data_root), runner=RecordingRunner()))
+
+    res = client.get("/api/projects/Ready Project/sources/studie_p021-040.pdf")
+    assert res.status_code == 200
+    assert res.content == b"%PDF-1.4 part"
+    assert client.get("/api/projects/Ready Project/sources/..%2Fcontext_state.json").status_code == 400
+
+
 def test_index_html_is_never_served_from_cache(data_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
