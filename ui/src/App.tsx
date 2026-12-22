@@ -1,8 +1,8 @@
 import { FolderOpen, MessageSquarePlus } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { ChatView } from "@/components/ChatView"
-import { Sidebar } from "@/components/Sidebar"
+import { ChatView } from "@/features/chat/ChatView"
+import { Sidebar } from "@/features/sessions/Sidebar"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"

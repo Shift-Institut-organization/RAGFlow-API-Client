@@ -1,4 +1,4 @@
-import { PersonaAvatar } from "@/components/PersonaAvatar"
+import { PersonaAvatar } from "@/features/chat/PersonaAvatar"
 import { chatTexts } from "@/features/chat/texts"
 import type { PersonaView } from "@/lib/personas"
 import { useTexts } from "@/lib/settings"

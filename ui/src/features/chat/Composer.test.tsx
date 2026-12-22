@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
-import { Composer, extractMentions } from "@/components/Composer"
+import { Composer, extractMentions } from "@/features/chat/Composer"
 import { makePersonaViews } from "@/test/factories"
 
 const personas = makePersonaViews("Sandra Keller", "Martin Albrecht")

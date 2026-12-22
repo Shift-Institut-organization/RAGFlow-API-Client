@@ -1,7 +1,7 @@
 import { ArrowRight, AtSign, CornerDownLeft, SendHorizontal } from "lucide-react"
 import { type Ref, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react"
 
-import { PersonaAvatar } from "@/components/PersonaAvatar"
+import { PersonaAvatar } from "@/features/chat/PersonaAvatar"
 import { Button } from "@/components/ui/button"
 import { chatTexts } from "@/features/chat/texts"
 import type { PersonaView } from "@/lib/personas"
