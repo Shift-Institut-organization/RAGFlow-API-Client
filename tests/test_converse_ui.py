@@ -362,7 +362,7 @@ def test_reply_stores_only_cited_references(data_root: Path):
 
     # [ID:9] has no chunk, [ID:1] was retrieved but never cited
     assert reply["references"] == {
-        "0": {"document": "studie.pdf", "pages": [16], "passage": "Dichter Takt ist wichtig.", "similarity": None},
+        "0": {"document": "studie.pdf", "pages": [16], "passage": "Dichter   Takt\nist wichtig.", "similarity": None},
         "2": {"document": "studie.pdf", "pages": [17], "passage": "Pendler steigen um.", "similarity": 0.42},
     }
     assert store.load_session("Ready Project", session["id"])["messages"][1]["references"] == reply["references"]

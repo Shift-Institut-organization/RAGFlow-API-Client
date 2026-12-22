@@ -1,6 +1,6 @@
 import { FileText } from "lucide-react"
 
-import { citedDocuments, documentTitle, formatPages } from "@/features/chat/citations"
+import { citedDocuments, documentTitle, formatPages, originalPages } from "@/features/chat/citations"
 import { chatTexts } from "@/features/chat/texts"
 import { sourceUrl, type Reference } from "@/lib/api"
 import type { PersonaColor } from "@/lib/personas"
@@ -32,7 +32,7 @@ export function SourcesRow({ references, project, color }: SourcesRowProps) {
         >
           <FileText className="size-3.5 shrink-0" style={{ color: color.fg }} />
           <span className="truncate">{documentTitle(document)}</span>
-          {pages.length > 0 && <span className="shrink-0 text-muted-foreground">· {formatPages(pages, t)}</span>}
+          {pages.length > 0 && <span className="shrink-0 text-muted-foreground">· {formatPages(originalPages(document, pages), t)}</span>}
         </a>
       ))}
     </div>

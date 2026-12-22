@@ -36,5 +36,7 @@
 ## Citations
 
 - Answers contain `[ID:n]`, which refers to `message.references["n"]`. The number shown is `n + 1`.
+- Large PDFs are split into parts (`report_p021-040.pdf`). Show the pages of the original document, but open the part at its own page (`citations.ts`).
+- The passage is raw text from the PDF, sometimes with `<table>` code. `parsePassage.ts` turns it into paragraphs and tables.
 - A reference can be missing. Show the number as unavailable instead of crashing.
 - Markdown is rendered with `react-markdown`. Never use `dangerouslySetInnerHTML` for answers.

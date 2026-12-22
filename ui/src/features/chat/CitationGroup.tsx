@@ -59,7 +59,7 @@ function CitationChip({ id, reference, project, color }: ChipProps) {
           {label}
         </a>
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" className="w-[26rem] p-0">
+      <HoverCardContent side="top" align="start" collisionPadding={16} className="w-[36rem] max-w-[calc(100vw-2rem)] overflow-hidden p-0">
         <SourceCard label={label} reference={reference} project={project} color={color} />
       </HoverCardContent>
     </HoverCard>

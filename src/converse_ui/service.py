@@ -171,21 +171,17 @@ class ChatService:
                 references[str(idx)] = {
                     "document": chunk.get("document_name") or "Unknown document",
                     "pages": extract_page_numbers(chunk),
-                    "passage": " ".join(str(chunk.get("content", "")).split()),
+                    "passage": str(chunk.get("content", "")).strip(),
                     "similarity": similarity if isinstance(similarity, int | float) else None,
                 }
         return references
 
     def get_session(self, project: str, session_id: str) -> dict[str, Any]:
-        """Load a session, filling in references for replies saved before they were stored on messages."""
+        """Load a session. References are read again, because older sessions saved them without line breaks."""
         session = self.store.load_session(project, session_id)
-        changed = False
         for msg in session["messages"]:
-            if msg.get("role") == "assistant" and "references" not in msg:
-                msg["references"] = self._cited_references(project, session_id, msg)
-                changed = True
-        if changed:
-            self.store.save_session(session)
+            if msg.get("role") == "assistant":
+                msg["references"] = self._cited_references(project, session_id, msg) or msg.get("references", {})
         return session
 
     def delete_session(self, project: str, session_id: str) -> None:
