@@ -29,3 +29,20 @@ def isolate_single_calls_dir(tmp_path_factory: pytest.TempPathFactory, monkeypat
         test_dir,
     )
     return test_dir
+
+
+@pytest.fixture(autouse=True)
+def isolate_environment(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    Point the default config at an empty temporary project instead of the one from .env.
+    Prevents tests from overwriting context_state.json of real projects or calling a real RAGFlow server.
+    Values that tests load into os.environ are reset afterwards.
+    """
+    data_dir = tmp_path_factory.mktemp("project")
+    (data_dir / "requirements.md").write_text("# Requirements\n", encoding="utf-8")
+    (data_dir / "sources").mkdir()
+    monkeypatch.setenv("DATA_DIR", str(data_dir))
+    monkeypatch.setenv("BASE_URL", "http://localhost:9380")
+    monkeypatch.setenv("RAGFLOW_API_KEY", "")
+    monkeypatch.setenv("DEBUG", "false")
+    return data_dir
