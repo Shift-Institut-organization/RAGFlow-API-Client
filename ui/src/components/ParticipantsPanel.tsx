@@ -1,5 +1,7 @@
 import { PersonaAvatar } from "@/components/PersonaAvatar"
+import { chatTexts } from "@/features/chat/texts"
 import type { PersonaView } from "@/lib/personas"
+import { useTexts } from "@/lib/settings"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -10,13 +12,14 @@ interface Props {
 }
 
 export function ParticipantsPanel({ personas, activePersona, typing, onMention }: Props) {
+  const t = useTexts(chatTexts)
   return (
     <aside className="hidden w-72 shrink-0 flex-col border-l bg-slate-50/60 xl:flex">
       <div className="px-5 pt-5 pb-3">
         <div className="text-[11px] font-medium tracking-wider text-slate-500 uppercase">
-          Participants · {personas.length}
+          {t.participants(personas.length)}
         </div>
-        <p className="mt-1 text-xs text-slate-400">Click a persona to tag them in your message.</p>
+        <p className="mt-1 text-xs text-slate-400">{t.participantsHint}</p>
       </div>
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
         {personas.map((p) => {
@@ -44,7 +47,7 @@ export function ParticipantsPanel({ personas, activePersona, typing, onMention }
                       className="shrink-0 rounded px-1.5 py-px text-[10px] font-semibold"
                       style={{ color: p.color.fg, backgroundColor: p.color.soft }}
                     >
-                      ACTIVE
+                      {t.active}
                     </span>
                   )}
                 </div>

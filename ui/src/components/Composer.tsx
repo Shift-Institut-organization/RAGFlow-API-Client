@@ -3,7 +3,9 @@ import { type Ref, useImperativeHandle, useLayoutEffect, useMemo, useRef, useSta
 
 import { PersonaAvatar } from "@/components/PersonaAvatar"
 import { Button } from "@/components/ui/button"
+import { chatTexts } from "@/features/chat/texts"
 import type { PersonaView } from "@/lib/personas"
+import { useTexts } from "@/lib/settings"
 import { cn } from "@/lib/utils"
 
 export interface ComposerHandle {
@@ -36,6 +38,7 @@ export function extractMentions(text: string, personas: PersonaView[]): string[]
 }
 
 export function Composer({ ref, personas, activePersona, busy, onSend }: Props) {
+  const t = useTexts(chatTexts)
   const [text, setText] = useState("")
   const [mention, setMention] = useState<MentionQuery | null>(null)
   const [highlight, setHighlight] = useState(0)
@@ -52,7 +55,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
   const mentions = useMemo(() => extractMentions(text, personas), [text, personas])
   // Tags are stripped before the text reaches a persona, so a tag-only message has nothing to send
   const hasText = useMemo(
-    () => personas.reduce((t, p) => t.split(`@${p.name}`).join(""), text).replace(/[\s,;:]/g, "").length > 0,
+    () => personas.reduce((rest, p) => rest.split(`@${p.name}`).join(""), text).replace(/[\s,;:]/g, "").length > 0,
     [text, personas],
   )
   const recipients = (mentions.length ? mentions : activePersona ? [activePersona] : [])
@@ -158,7 +161,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
         {mention && suggestions.length > 0 && (
           <div className="absolute bottom-full left-0 z-20 mb-2 w-80 overflow-hidden rounded-xl border bg-popover p-1 shadow-lg">
             <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-              Tag a participant
+              {t.tagParticipant}
             </div>
             {suggestions.map((p, idx) => (
               <button
@@ -186,7 +189,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
         <div className="rounded-xl border bg-white shadow-sm transition-shadow focus-within:border-slate-300 focus-within:shadow-md">
           <div className="flex items-center gap-1.5 border-b border-slate-100 px-3.5 py-2 text-xs text-slate-500">
             <ArrowRight className="size-3.5" />
-            <span>{mentions.length > 1 ? "Replies in order from" : "Replying"}</span>
+            <span>{mentions.length > 1 ? t.repliesInOrder : t.replying}</span>
             {recipients.map((p, idx) => (
               <span key={p.key} className="flex items-center gap-1.5">
                 {idx > 0 && <span className="text-slate-300">→</span>}
@@ -204,7 +207,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
             ref={textareaRef}
             value={text}
             rows={1}
-            placeholder="Write a message…  Type @ to tag a participant"
+            placeholder={t.placeholder}
             onChange={(e) => {
               updateText(e.target.value)
               detectMention(e.target.value, e.target.selectionStart)
@@ -219,7 +222,7 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
               variant="ghost"
               size="icon"
               className="size-8 text-slate-500"
-              title="Tag a participant"
+              title={t.tagParticipant}
               onClick={() => {
                 const el = textareaRef.current
                 const caret = el?.selectionStart ?? text.length
@@ -239,10 +242,10 @@ export function Composer({ ref, personas, activePersona, busy, onSend }: Props) 
             </Button>
             <div className="flex items-center gap-3">
               <span className="hidden items-center gap-1 text-[11px] text-slate-400 sm:flex">
-                <CornerDownLeft className="size-3" /> to send · Shift + Enter for new line
+                <CornerDownLeft className="size-3" /> {t.keyboardHint}
               </span>
               <Button size="sm" onClick={submit} disabled={busy || !hasText} className="gap-1.5">
-                Send <SendHorizontal className="size-3.5" />
+                {t.send} <SendHorizontal className="size-3.5" />
               </Button>
             </div>
           </div>

@@ -2,8 +2,10 @@ import { ExternalLink, FileText } from "lucide-react"
 import { useState } from "react"
 
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
+import { chatTexts, type ChatTexts } from "@/features/chat/texts"
 import { sourceUrl, type Reference } from "@/lib/api"
 import type { PersonaColor } from "@/lib/personas"
+import { useTexts } from "@/lib/settings"
 
 /** "2020_11_19_texte_214_2020_personenbefoerderung_tb_3.pdf" -> "2020 11 19 texte 214 2020 personenbefoerderung tb 3" */
 export function documentTitle(document: string): string {
@@ -14,13 +16,15 @@ export function documentTitle(document: string): string {
     .trim()
 }
 
+type PageTexts = Pick<ChatTexts, "onePage" | "severalPages">
+
 /** [16, 17] -> "p. 16–17", [3, 7] -> "pp. 3, 7" */
-export function formatPages(pages: number[]): string {
+export function formatPages(pages: number[], t: PageTexts): string {
   if (pages.length === 0) return ""
   const sorted = [...new Set(pages)].sort((a, b) => a - b)
-  if (sorted.length === 1) return `p. ${sorted[0]}`
+  if (sorted.length === 1) return t.onePage(String(sorted[0]))
   const contiguous = sorted.every((page, i) => i === 0 || page === sorted[i - 1] + 1)
-  return contiguous ? `p. ${sorted[0]}–${sorted[sorted.length - 1]}` : `pp. ${sorted.join(", ")}`
+  return contiguous ? t.onePage(`${sorted[0]}–${sorted[sorted.length - 1]}`) : t.severalPages(sorted.join(", "))
 }
 
 interface GroupProps {
@@ -49,13 +53,14 @@ interface ChipProps {
 }
 
 function CitationChip({ id, reference, project, color }: ChipProps) {
+  const t = useTexts(chatTexts)
   const label = id + 1
   const chipClass =
     "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-md px-1 text-[10px] font-semibold tabular-nums"
 
   if (!reference) {
     return (
-      <span className={`${chipClass} cursor-default bg-slate-100 text-slate-400`} title="Source not available">
+      <span className={`${chipClass} cursor-default bg-slate-100 text-slate-400`} title={t.sourceNotAvailable}>
         {label}
       </span>
     )
@@ -92,8 +97,9 @@ function ReferenceCard({
   project: string
   color: PersonaColor
 }) {
+  const t = useTexts(chatTexts)
   const [expanded, setExpanded] = useState(false)
-  const pages = formatPages(reference.pages)
+  const pages = formatPages(reference.pages, t)
   const long = reference.passage.length > 320
 
   return (
@@ -111,7 +117,7 @@ function ReferenceCard({
           </div>
           <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
             <span className="font-semibold" style={{ color: color.fg }}>
-              Source {label}
+              {t.source(label)}
             </span>
             {pages && <span>· {pages}</span>}
           </div>
@@ -131,7 +137,7 @@ function ReferenceCard({
               onClick={() => setExpanded((e) => !e)}
               className="mt-1.5 text-xs font-medium text-slate-500 hover:text-slate-800"
             >
-              {expanded ? "Show less" : "Show more"}
+              {expanded ? t.showLess : t.showMore}
             </button>
           )}
         </div>
@@ -145,7 +151,7 @@ function ReferenceCard({
           className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white no-underline! hover:bg-slate-700"
         >
           <ExternalLink className="size-3.5" />
-          {reference.pages[0] ? `Open PDF at page ${reference.pages[0]}` : "Open PDF"}
+          {reference.pages[0] ? t.openPdfAtPage(reference.pages[0]) : t.openPdf}
         </a>
       </div>
     </div>
@@ -160,6 +166,7 @@ interface SourcesRowProps {
 
 /** One chip per cited document (with all cited pages), shown under a reply. */
 export function SourcesRow({ references, project, color }: SourcesRowProps) {
+  const t = useTexts(chatTexts)
   const documents = new Map<string, number[]>()
   for (const ref of Object.values(references)) {
     documents.set(ref.document, [...(documents.get(ref.document) ?? []), ...ref.pages])
@@ -168,7 +175,7 @@ export function SourcesRow({ references, project, color }: SourcesRowProps) {
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">Sources</span>
+      <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">{t.sources}</span>
       {[...documents.entries()].map(([document, pages]) => {
         const sortedPages = [...new Set(pages)].sort((a, b) => a - b)
         return (
@@ -183,7 +190,7 @@ export function SourcesRow({ references, project, color }: SourcesRowProps) {
             <FileText className="size-3.5 shrink-0" style={{ color: color.fg }} />
             <span className="truncate">{documentTitle(document)}</span>
             {sortedPages.length > 0 && (
-              <span className="shrink-0 text-slate-400">· {formatPages(sortedPages)}</span>
+              <span className="shrink-0 text-slate-400">· {formatPages(sortedPages, t)}</span>
             )}
           </a>
         )

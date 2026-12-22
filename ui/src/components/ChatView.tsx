@@ -1,6 +1,5 @@
 import { Download, Loader2, Users } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
 import { Composer, type ComposerHandle } from "@/components/Composer"
 import { ExportDialog } from "@/components/ExportDialog"
@@ -8,8 +7,11 @@ import { MessageList, type Notice } from "@/components/MessageList"
 import { ParticipantsPanel } from "@/components/ParticipantsPanel"
 import { PersonaAvatar } from "@/components/PersonaAvatar"
 import { Button } from "@/components/ui/button"
+import { chatTexts } from "@/features/chat/texts"
 import { api, type ExportResult, type Session } from "@/lib/api"
 import type { PersonaView } from "@/lib/personas"
+import { getTexts, useTexts } from "@/lib/settings"
+import { toastError } from "@/lib/toastError"
 
 interface Props {
   project: string
@@ -19,6 +21,7 @@ interface Props {
 }
 
 export function ChatView({ project, sessionId, personas, onSessionChanged }: Props) {
+  const t = useTexts(chatTexts)
   const [session, setSession] = useState<Session | null>(null)
   const [typing, setTyping] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -36,7 +39,7 @@ export function ChatView({ project, sessionId, personas, onSessionChanged }: Pro
     api
       .session(project, sessionId)
       .then((s) => !cancelled && setSession(s))
-      .catch((e: Error) => toast.error(e.message))
+      .catch((e) => toastError(getTexts(chatTexts).loadFailed, e))
     return () => {
       cancelled = true
     }
@@ -73,7 +76,7 @@ export function ChatView({ project, sessionId, personas, onSessionChanged }: Pro
         }
       })
     } catch (e) {
-      toast.error((e as Error).message)
+      toastError(getTexts(chatTexts).sendFailed, e)
     } finally {
       setTyping(null)
       setBusy(false)
@@ -88,7 +91,7 @@ export function ChatView({ project, sessionId, personas, onSessionChanged }: Pro
     try {
       setExportResult(await api.exportSession(project, sessionId))
     } catch (e) {
-      toast.error(`Export failed: ${(e as Error).message}`)
+      toastError(getTexts(chatTexts).exportFailed, e)
       setExportOpen(false)
     } finally {
       setExporting(false)
@@ -124,7 +127,7 @@ export function ChatView({ project, sessionId, personas, onSessionChanged }: Pro
             )}
           </div>
           <Button variant="outline" size="sm" onClick={exportReport} disabled={!hasMessages || busy}>
-            <Download className="size-4" /> Export
+            <Download className="size-4" /> {t.export}
           </Button>
         </header>
 
@@ -163,15 +166,16 @@ export function ChatView({ project, sessionId, personas, onSessionChanged }: Pro
 }
 
 function EmptyConversation({ personas, onPick }: { personas: PersonaView[]; onPick: (p: PersonaView) => void }) {
+  const t = useTexts(chatTexts)
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 text-center">
       <div className="flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
         <Users className="size-5" />
       </div>
-      <h2 className="mt-4 text-base font-semibold text-slate-900">Start the discussion</h2>
+      <h2 className="mt-4 text-base font-semibold text-slate-900">{t.emptyTitle}</h2>
       <p className="mt-1 max-w-md text-sm text-slate-500">
-        Tag one or more participants with <span className="font-medium text-slate-700">@</span> to ask them directly.
-        Without a tag, the last addressed persona keeps the conversation going.
+        {t.emptyHintBeforeAt} <span className="font-medium text-slate-700">@</span>
+        {t.emptyHintAfterAt}
       </p>
       <div className="mt-5 flex max-w-xl flex-wrap justify-center gap-2">
         {personas.map((p) => (

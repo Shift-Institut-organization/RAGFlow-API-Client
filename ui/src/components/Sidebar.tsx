@@ -1,9 +1,12 @@
 import { FolderClosed, FolderOpen, MessagesSquare, Plus, Sparkles } from "lucide-react"
+import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { sessionTexts } from "@/features/sessions/texts"
 import type { Project, SessionSummary } from "@/lib/api"
 import { formatRelative } from "@/lib/format"
+import { useLocale, useTexts } from "@/lib/settings"
 import { cn } from "@/lib/utils"
 
 interface Props {
@@ -15,6 +18,8 @@ interface Props {
   onSelectProject: (name: string) => void
   onSelectSession: (id: string) => void
   onNewSession: () => void
+  /** Shown next to the app name */
+  headerAction?: ReactNode
 }
 
 export function Sidebar({
@@ -26,7 +31,10 @@ export function Sidebar({
   onSelectProject,
   onSelectSession,
   onNewSession,
+  headerAction,
 }: Props) {
+  const t = useTexts(sessionTexts)
+  const locale = useLocale()
   const project = projects.find((p) => p.name === activeProject)
 
   return (
@@ -35,13 +43,14 @@ export function Sidebar({
         <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
           <Sparkles className="size-4" />
         </div>
-        <div className="leading-tight">
+        <div className="min-w-0 flex-1 leading-tight">
           <div className="text-sm font-semibold text-white">RAGFlow Converser</div>
-          <div className="text-[11px] text-sidebar-foreground/60">Persona workspace</div>
+          <div className="text-[11px] text-sidebar-foreground/60">{t.appSubtitle}</div>
         </div>
+        {headerAction}
       </div>
 
-      <SectionLabel>Projects</SectionLabel>
+      <SectionLabel>{t.projects}</SectionLabel>
       <nav className="space-y-0.5 px-3">
         {projects.map((p) => {
           const active = p.name === activeProject
@@ -74,7 +83,7 @@ export function Sidebar({
               <TooltipTrigger asChild>
                 <div>{item}</div>
               </TooltipTrigger>
-              <TooltipContent side="right">Not populated yet: run the Bruno Populator first</TooltipContent>
+              <TooltipContent side="right">{t.projectNotReady}</TooltipContent>
             </Tooltip>
           )
         })}
@@ -83,21 +92,21 @@ export function Sidebar({
       {project && (
         <>
           <div className="mt-6 flex items-center justify-between pr-3">
-            <SectionLabel className="mb-0">Sessions</SectionLabel>
+            <SectionLabel className="mb-0">{t.sessions}</SectionLabel>
             <Button
               size="icon"
               variant="ghost"
               onClick={onNewSession}
               disabled={creating}
               className="size-7 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-white"
-              title="New session"
+              title={t.newSession}
             >
               <Plus className="size-4" />
             </Button>
           </div>
           <div className="mt-2 min-h-0 flex-1 overflow-y-auto px-3">
             {sessions.length === 0 ? (
-              <p className="px-2.5 py-2 text-xs text-sidebar-foreground/50">No sessions yet.</p>
+              <p className="px-2.5 py-2 text-xs text-sidebar-foreground/50">{t.noSessions}</p>
             ) : (
               <div className="space-y-0.5 pb-4">
                 {sessions.map((s) => (
@@ -115,7 +124,7 @@ export function Sidebar({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{s.title}</span>
                       <span className="block text-[11px] text-sidebar-foreground/50">
-                        {s.message_count} messages · {formatRelative(s.updated_at)}
+                        {t.messageCount(s.message_count)} · {formatRelative(s.updated_at, locale)}
                       </span>
                     </span>
                   </button>
@@ -129,7 +138,7 @@ export function Sidebar({
   )
 }
 
-function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
       className={cn(

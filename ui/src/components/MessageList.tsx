@@ -6,9 +6,11 @@ import remarkGfm from "remark-gfm"
 import { CitationGroup, SourcesRow } from "@/components/Citations"
 import { PersonaAvatar } from "@/components/PersonaAvatar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { chatTexts } from "@/features/chat/texts"
 import type { ChatMessage } from "@/lib/api"
 import { dayKey, formatDay, formatFull, formatTime } from "@/lib/format"
 import { USER_COLOR, type PersonaColor, type PersonaView } from "@/lib/personas"
+import { useLocale, useTexts } from "@/lib/settings"
 
 export interface Notice {
   id: string
@@ -30,6 +32,8 @@ const GROUP_WINDOW_MS = 5 * 60 * 1000
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 export function MessageList({ project, messages, personas, typing, notices }: Props) {
+  const t = useTexts(chatTexts)
+  const locale = useLocale()
   const scrollRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
   const byKey = useMemo(() => new Map(personas.map((p) => [p.key, p])), [personas])
@@ -67,20 +71,20 @@ export function MessageList({ project, messages, personas, typing, notices }: Pr
             new Date(msg.timestamp).getTime() - new Date(prev.timestamp).getTime() < GROUP_WINDOW_MS
 
           const persona = msg.persona ? byKey.get(msg.persona) : undefined
-          const name = msg.role === "user" ? "You" : (persona?.name ?? msg.persona ?? "Assistant")
+          const name = msg.role === "user" ? t.you : (persona?.name ?? msg.persona ?? t.assistant)
           const color = msg.role === "user" ? USER_COLOR : (persona?.color ?? USER_COLOR)
           const initials = persona?.initials ?? "?"
 
           return (
             <Fragment key={msg.id}>
-              {newDay && <DayDivider label={formatDay(msg.timestamp)} />}
+              {newDay && <DayDivider label={formatDay(msg.timestamp, locale)} />}
               <div
                 className={`group relative -mx-3 flex gap-3 rounded-lg px-3 hover:bg-slate-50 ${sameAuthor ? "py-0.5" : "mt-3 pt-2 pb-1"}`}
               >
                 <div className="w-9 shrink-0">
                   {sameAuthor ? (
                     <span className="hidden pt-1 text-right text-[10px] text-slate-400 tabular-nums group-hover:block">
-                      {formatTime(msg.timestamp)}
+                      {formatTime(msg.timestamp, locale)}
                     </span>
                   ) : msg.role === "user" ? (
                     <div className="flex size-9 items-center justify-center rounded-lg bg-slate-700 text-white">
@@ -102,10 +106,10 @@ export function MessageList({ project, messages, personas, typing, notices }: Pr
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
-                            {formatTime(msg.timestamp)}
+                            {formatTime(msg.timestamp, locale)}
                           </span>
                         </TooltipTrigger>
-                        <TooltipContent>{formatFull(msg.timestamp)}</TooltipContent>
+                        <TooltipContent>{formatFull(msg.timestamp, locale)}</TooltipContent>
                       </Tooltip>
                     </div>
                   )}
@@ -127,7 +131,7 @@ export function MessageList({ project, messages, personas, typing, notices }: Pr
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <div className="min-w-0">
               <div className="font-medium">
-                {n.persona ? `${byKey.get(n.persona)?.name ?? n.persona} could not reply` : "Something went wrong"}
+                {n.persona ? t.couldNotReply(byKey.get(n.persona)?.name ?? n.persona) : t.somethingWentWrong}
               </div>
               <div className="mt-0.5 text-xs break-words text-red-700/80">{n.error}</div>
             </div>
@@ -141,7 +145,7 @@ export function MessageList({ project, messages, personas, typing, notices }: Pr
               <span className="font-medium" style={{ color: typingPersona.color.fg }}>
                 {typingPersona.name}
               </span>
-              is typing
+              {t.isTyping}
               <span className="flex gap-0.5">
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="typing-dot size-1 rounded-full bg-slate-400" />
